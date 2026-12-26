@@ -1,8 +1,52 @@
 diff --git a/server/uinitialize.pas b/server/uinitialize.pas
-index 23fbf7b..2977634 100644
+index 23fbf7b..c042f55 100644
 --- a/server/uinitialize.pas
 +++ b/server/uinitialize.pas
-@@ -802,7 +802,9 @@ begin
+@@ -266,6 +266,15 @@ begin
+ end;
+ 
+ // Don't load packages from directories with these names...
++const
++  { Opening a folder reads every directory in it several times before anything else works.
++    With a home folder or a whole disk open, that would go on for minutes. }
++  MaxDirectories = 4000;
++
++var
++  { The directories that are read, sorted }
++  Directories: TStringList = nil;
++
+ function IgnoreDirectory(const Dir: string): Boolean;
+ var
+   DirName: string;
+@@ -276,8 +285,27 @@ begin
+     ((Length(DirName) >= 1) and (DirName[1] = '.')) or
+     (DirName = 'backup')                            or
+     (DirName = 'lib')                               or
++    (DirName = 'node_modules')                      or
+     (Pos('.dsym', DirName) > 0)                     or
+     (Pos('.app', DirName) > 0);
++
++  if Result then
++    Exit;
++  if Directories = nil then
++  begin
++    Directories := TStringList.Create;
++    Directories.CaseSensitive := True;
++    Directories.Sorted := True;
++  end;
++  if Directories.IndexOf(Dir) >= 0 then
++    Exit;
++  Result := Directories.Count >= MaxDirectories;
++  if not Result then
++  begin
++    Directories.Add(Dir);
++    if Directories.Count = MaxDirectories then
++      DebugLog('This folder is large. Only the first %d directories are read.', [MaxDirectories]);
++  end;
+ end;
+ 
+ // Load all packages in a directory and its subdirectories.
+@@ -802,7 +830,9 @@ begin
          Writer.Key('completionProvider');
          Writer.Dict;
            Writer.Key('triggerCharacters');
@@ -13,6 +57,15 @@ index 23fbf7b..2977634 100644
  
            Writer.Key('allCommitCharacters');
            Writer.Null;
+@@ -849,5 +879,7 @@ begin
+   end;
+ end;
+ 
+-end.
++finalization
++  FreeAndNil(Directories);
+ 
++end.
 diff --git a/server/utextdocument.pas b/server/utextdocument.pas
 index 99f0b17..18df516 100644
 --- a/server/utextdocument.pas

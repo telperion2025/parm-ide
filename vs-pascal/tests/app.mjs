@@ -16,7 +16,7 @@ export function locate(file) {
 	};
 }
 
-/** Opens a folder with an empty profile in the folder temp. */
+/** Opens a folder, or a list of a folder and files, with an empty profile in the folder temp. */
 export function launch(app, temp, folder, settings = {}, env = {}) {
 	const user = path.join(temp, 'user', 'User');
 	fs.mkdirSync(user, { recursive: true });
@@ -26,7 +26,7 @@ export function launch(app, temp, folder, settings = {}, env = {}) {
 	delete environment.ELECTRON_RUN_AS_NODE;
 	return _electron.launch({
 		executablePath: app.executable, env: environment, timeout: 60000,
-		args: [folder, '--user-data-dir', path.join(temp, 'user'), '--extensions-dir', path.join(temp, 'extensions'), '--disable-updates', '--skip-release-notes', '--skip-welcome',
+		args: [...[folder].flat(), '--user-data-dir', path.join(temp, 'user'), '--extensions-dir', path.join(temp, 'extensions'), '--disable-updates', '--skip-release-notes', '--skip-welcome',
 			// A test build does this by itself. Without it, macOS asks for the login keychain.
 			...(app.testBuild ? [] : ['--use-inmemory-secretstorage', '--use-mock-keychain']),
 			...(process.getuid?.() === 0 ? ['--no-sandbox'] : [])]

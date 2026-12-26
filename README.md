@@ -25,6 +25,7 @@ An IDE for Pascal, made by joining open source projects: the editor from VS Code
 - `patches/` changes VS Code's own code: file types, the About box and the credits.
 - `icon/make.py` draws the icon.
 - `tests/smoke.mjs` starts a built app and checks the editor. `tests/pascal.mjs` builds, runs, debugs and completes Pascal in it, and needs PARM.
+  `tests/speed.mjs` measures start-up and typing.
 
 What stays besides Pascal: Markdown, JSON (the editor's settings), XML (Lazarus project files), and Git, diff and log files. Notebooks and the JavaScript debugger go with the languages they serve.
 

@@ -94,7 +94,7 @@ begin
 end.
 `);
 
-const run = await launch(app, temp, folder, { 'terminal.integrated.gpuAcceleration': 'off', 'editor.accessibilitySupport': 'on', 'terminal.integrated.tabs.enabled': false });
+const run = await launch(app, temp, folder, { 'terminal.integrated.gpuAcceleration': 'off', 'terminal.integrated.tabs.enabled': false });
 try {
 	const page = await run.firstWindow();
 	page.setDefaultTimeout(12000);
