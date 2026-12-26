@@ -1,0 +1,16 @@
+diff --git a/src/vs/platform/dialogs/electron-browser/dialog.ts b/src/vs/platform/dialogs/electron-browser/dialog.ts
+index c53a0e6e..6aae74fb 100644
+--- a/src/vs/platform/dialogs/electron-browser/dialog.ts
++++ b/src/vs/platform/dialogs/electron-browser/dialog.ts
+@@ -42,7 +42,10 @@ export function createNativeAboutDialogDetails(productService: IProductService,
+ 		);
+ 	};
+ 
+-	const details = getDetails(true);
++	// Say what the app is built on. CREDITS.md, inside the app, has the licences.
++	const credits = localize('aboutCredits', "{0} is built on open source projects: Code - OSS by Microsoft and contributors (MIT), Electron (MIT), and Pascal support from the PARM project (MIT). CREDITS.md in the app lists them with their licences.", productService.nameLong);
++
++	const details = `${credits}\n\n${getDetails(true)}`;
+ 	const detailsToCopy = getDetails(false);
+ 
+ 	return {

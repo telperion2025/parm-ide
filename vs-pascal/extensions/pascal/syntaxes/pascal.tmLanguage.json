@@ -1,0 +1,302 @@
+{
+	"$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+	"name": "Pascal",
+	"scopeName": "source.pascal",
+	"patterns": [
+		{
+			"include": "#code"
+		}
+	],
+	"repository": {
+		"code": {
+			"patterns": [
+				{
+					"include": "#comments"
+				},
+				{
+					"include": "#strings"
+				},
+				{
+					"include": "#asm"
+				},
+				{
+					"include": "#routine"
+				},
+				{
+					"include": "#declaration"
+				},
+				{
+					"include": "#numbers"
+				},
+				{
+					"include": "#keywords"
+				},
+				{
+					"include": "#types"
+				},
+				{
+					"include": "#calls"
+				},
+				{
+					"include": "#operators"
+				}
+			]
+		},
+		"comments": {
+			"patterns": [
+				{
+					"name": "meta.preprocessor.pascal",
+					"begin": "\\{(\\$)\\s*([A-Za-z]+[+-]?)?",
+					"beginCaptures": {
+						"0": {
+							"name": "keyword.control.directive.pascal"
+						}
+					},
+					"end": "\\}",
+					"endCaptures": {
+						"0": {
+							"name": "keyword.control.directive.pascal"
+						}
+					}
+				},
+				{
+					"name": "meta.preprocessor.pascal",
+					"begin": "\\(\\*\\$\\s*([A-Za-z]+[+-]?)?",
+					"beginCaptures": {
+						"0": {
+							"name": "keyword.control.directive.pascal"
+						}
+					},
+					"end": "\\*\\)",
+					"endCaptures": {
+						"0": {
+							"name": "keyword.control.directive.pascal"
+						}
+					}
+				},
+				{
+					"name": "comment.block.pascal",
+					"begin": "\\{",
+					"beginCaptures": {
+						"0": {
+							"name": "punctuation.definition.comment.begin.pascal"
+						}
+					},
+					"end": "\\}",
+					"endCaptures": {
+						"0": {
+							"name": "punctuation.definition.comment.end.pascal"
+						}
+					}
+				},
+				{
+					"name": "comment.block.pascal",
+					"begin": "\\(\\*",
+					"beginCaptures": {
+						"0": {
+							"name": "punctuation.definition.comment.begin.pascal"
+						}
+					},
+					"end": "\\*\\)",
+					"endCaptures": {
+						"0": {
+							"name": "punctuation.definition.comment.end.pascal"
+						}
+					}
+				},
+				{
+					"name": "comment.line.double-slash.pascal",
+					"begin": "//",
+					"beginCaptures": {
+						"0": {
+							"name": "punctuation.definition.comment.pascal"
+						}
+					},
+					"end": "$"
+				}
+			]
+		},
+		"strings": {
+			"patterns": [
+				{
+					"name": "string.quoted.single.pascal",
+					"begin": "'",
+					"beginCaptures": {
+						"0": {
+							"name": "punctuation.definition.string.begin.pascal"
+						}
+					},
+					"end": "'(?!')|$",
+					"endCaptures": {
+						"0": {
+							"name": "punctuation.definition.string.end.pascal"
+						}
+					},
+					"patterns": [
+						{
+							"name": "constant.character.escape.pascal",
+							"match": "''"
+						}
+					]
+				},
+				{
+					"name": "constant.character.escape.pascal",
+					"match": "#(?:\\$[0-9A-Fa-f]+|%[01]+|&[0-7]+|[0-9]+)"
+				}
+			]
+		},
+		"asm": {
+			"name": "meta.asm.pascal",
+			"begin": "(?i)(?<![&.\\w])asm\\b",
+			"beginCaptures": {
+				"0": {
+					"name": "keyword.control.pascal"
+				}
+			},
+			"end": "(?i)(?<![@.\\w])end\\b",
+			"endCaptures": {
+				"0": {
+					"name": "keyword.control.pascal"
+				}
+			},
+			"patterns": [
+				{
+					"include": "#comments"
+				},
+				{
+					"include": "#strings"
+				},
+				{
+					"name": "entity.name.label.pascal",
+					"match": "^\\s*[.@\\w]+:"
+				},
+				{
+					"name": "keyword.mnemonic.pascal",
+					"match": "^\\s*[A-Za-z][\\w.]*"
+				},
+				{
+					"name": "variable.language.register.pascal",
+					"match": "%\\w+"
+				},
+				{
+					"include": "#numbers"
+				}
+			]
+		},
+		"routine": {
+			"match": "(?i)(?<![&.\\w])(procedure|function|constructor|destructor|operator)\\s+((?:\\w+(?:\\s*<[^>]*>)?\\s*\\.\\s*)*)(&?\\w+)",
+			"captures": {
+				"1": {
+					"name": "keyword.other.pascal storage.type.function.pascal"
+				},
+				"2": {
+					"name": "entity.name.type.class.pascal"
+				},
+				"3": {
+					"name": "entity.name.function.pascal"
+				}
+			}
+		},
+		"declaration": {
+			"patterns": [
+				{
+					"match": "(?i)(?<![&.\\w])(program|unit|library|package)\\s+([\\w.]+)(?=\\s*(?:;|\\(|platform|deprecated))",
+					"captures": {
+						"1": {
+							"name": "keyword.other.pascal"
+						},
+						"2": {
+							"name": "entity.name.section.pascal"
+						}
+					}
+				},
+				{
+					"match": "(?i)^\\s*(?:(generic|specialize)\\s+)?(&?\\w+)(?:\\s*<[^>]*>)?\\s*(=)\\s*(?:packed\\s+)?(?=(?:class|record|object|interface|dispinterface|objcclass|type)\\b)",
+					"captures": {
+						"1": {
+							"name": "storage.modifier.pascal"
+						},
+						"2": {
+							"name": "entity.name.type.class.pascal"
+						},
+						"3": {
+							"name": "keyword.operator.assignment.pascal"
+						}
+					}
+				}
+			]
+		},
+		"numbers": {
+			"patterns": [
+				{
+					"name": "constant.numeric.hex.pascal",
+					"match": "\\$[0-9A-Fa-f_]+\\b"
+				},
+				{
+					"name": "constant.numeric.binary.pascal",
+					"match": "%[01_]+\\b"
+				},
+				{
+					"name": "constant.numeric.octal.pascal",
+					"match": "&[0-7_]+\\b"
+				},
+				{
+					"name": "constant.numeric.decimal.pascal",
+					"match": "\\b[0-9][0-9_]*(?:\\.[0-9_]+)?(?:[eE][+-]?[0-9]+)?\\b"
+				}
+			]
+		},
+		"keywords": {
+			"patterns": [
+				{
+					"name": "keyword.control.pascal",
+					"match": "(?i)(?<![&.\\w])(?:begin|end|if|then|else|case|of|for|to|downto|do|while|repeat|until|with|goto|break|continue|exit|try|except|finally|raise|on|at)\\b"
+				},
+				{
+					"name": "keyword.operator.word.pascal",
+					"match": "(?i)(?<![&.\\w])(?:and|or|not|xor|div|mod|shl|shr|in|is|as)\\b"
+				},
+				{
+					"name": "constant.language.pascal",
+					"match": "(?i)(?<![&.\\w])(?:nil|true|false)\\b"
+				},
+				{
+					"name": "variable.language.pascal",
+					"match": "(?i)(?<![&.\\w])(?:self|result)\\b"
+				},
+				{
+					"name": "storage.modifier.pascal",
+					"match": "(?i)(?<![&.\\w])(?:private|protected|public|published|strict|automated|virtual|dynamic|abstract|override|overload|reintroduce|inline|static|final|sealed|cdecl|stdcall|safecall|register|pascal|popstack|mwpascal|varargs|assembler|external|forward|export|exports|platform|deprecated|experimental|unimplemented|nostackframe|interrupt|default|stored|nodefault|packed|bitpacked|generic|specialize|message|helper|cvar|public|weakexternal|noreturn|iocheck)\\b"
+				},
+				{
+					"name": "keyword.other.pascal",
+					"match": "(?i)(?<![&.\\w])(?:program|unit|library|package|uses|interface|implementation|initialization|finalization|const|type|var|threadvar|resourcestring|label|class|record|object|dispinterface|objcclass|objccategory|objcprotocol|array|set|file|property|read|write|index|name|implements|out|constref|inherited|absolute|requires|contains|reference|procedure|function|constructor|destructor|operator)\\b"
+				}
+			]
+		},
+		"types": {
+			"name": "support.type.pascal",
+			"match": "(?i)(?<![&.\\w])(?:Integer|Cardinal|ShortInt|SmallInt|LongInt|Int64|Byte|Word|LongWord|QWord|DWord|UInt8|UInt16|UInt32|UInt64|Int8|Int16|Int32|NativeInt|NativeUInt|SizeInt|SizeUInt|PtrInt|PtrUInt|Boolean|ByteBool|WordBool|LongBool|QWordBool|Boolean8|Boolean16|Boolean32|Boolean64|Char|AnsiChar|WideChar|UnicodeChar|String|AnsiString|ShortString|WideString|UnicodeString|UTF8String|RawByteString|Real|Single|Double|Extended|Currency|Comp|Real48|Variant|OleVariant|Pointer|CodePointer|PChar|PAnsiChar|PWideChar|TObject|TClass|Text|TextFile|File)\\b"
+		},
+		"calls": {
+			"name": "entity.name.function.pascal",
+			"match": "&?\\b[A-Za-z_]\\w*(?=\\s*\\((?!\\*))"
+		},
+		"operators": {
+			"patterns": [
+				{
+					"name": "keyword.operator.assignment.pascal",
+					"match": ":=|\\+=|-=|\\*=|/="
+				},
+				{
+					"name": "keyword.operator.comparison.pascal",
+					"match": "<>|<=|>=|=|<|>"
+				},
+				{
+					"name": "keyword.operator.arithmetic.pascal",
+					"match": "\\*\\*|[-+*/@^]"
+				}
+			]
+		}
+	}
+}

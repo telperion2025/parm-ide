@@ -1,0 +1,5 @@
+{
+	"brackets": [["(", ")"], ["[", "]"], ["{", "}"], ["<", ">"], ["object", "end"], ["item", "end"]],
+	"autoClosingPairs": [{ "open": "'", "close": "'", "notIn": ["string"] }],
+	"indentationRules": { "increaseIndentPattern": "^\\s*(object|inherited|inline|item)\\b.*$|.*[<({]\\s*$", "decreaseIndentPattern": "^\\s*end\\b.*$" }
+}

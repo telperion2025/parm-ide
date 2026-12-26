@@ -1,0 +1,124 @@
+diff --git a/build/gulpfile.vscode.ts b/build/gulpfile.vscode.ts
+index e4426991..9b6f6ea8 100644
+--- a/build/gulpfile.vscode.ts
++++ b/build/gulpfile.vscode.ts
+@@ -230,7 +230,7 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
+ 				this.emit('data', file);
+ 			}));
+ 
+-		const license = gulp.src([product.licenseFileName, 'ThirdPartyNotices.txt', 'licenses/**'], { base: '.', allowEmpty: true });
++		const license = gulp.src([product.licenseFileName, 'CREDITS.md', 'ThirdPartyNotices.txt', 'licenses/**'], { base: '.', allowEmpty: true });
+ 
+ 		// TODO the API should be copied to `out` during compile, not here
+ 		const api = gulp.src('src/vscode-dts/vscode.d.ts').pipe(rename('out/vscode-dts/vscode.d.ts'));
+diff --git a/build/lib/electron.ts b/build/lib/electron.ts
+index 3a55d04b..eb971625 100644
+--- a/build/lib/electron.ts
++++ b/build/lib/electron.ts
+@@ -157,89 +157,33 @@ const electronAssetResolver = electronFeed
+ export const config = {
+ 	version: electronVersion,
+ 	productAppName: product.nameLong,
+-	companyName: 'Microsoft Corporation',
+-	copyright: 'Copyright (C) 2026 Microsoft. All rights reserved',
++	companyName: 'The PARM project',
++	copyright: 'Based on Code - OSS, Copyright (C) Microsoft Corporation, MIT License. See CREDITS.md',
+ 	darwinExecutable: product.nameShort,
+ 	darwinIcon: 'resources/darwin/code.icns',
+ 	darwinBundleIdentifier: product.darwinBundleIdentifier,
+ 	darwinApplicationCategoryType: 'public.app-category.developer-tools',
+-	darwinHelpBookFolder: 'VS Code HelpBook',
+-	darwinHelpBookName: 'VS Code HelpBook',
++	darwinHelpBookFolder: `${product.nameLong} HelpBook`,
++	darwinHelpBookName: `${product.nameLong} HelpBook`,
+ 	darwinBundleDocumentTypes: [
+-		...darwinBundleDocumentTypes({ 'C header file': 'h', 'C source code': 'c' }, 'c'),
++		...darwinBundleDocumentTypes({
++			'Pascal source code': ['pas', 'pp', 'p', 'inc'],
++			'Pascal program': ['lpr', 'dpr'],
++			'Pascal package': ['lpk', 'dpk'],
++			'Lazarus project': 'lpi',
++			'Pascal form': ['lfm', 'dfm', 'fmx']
++		}, 'pascal'),
+ 		...darwinBundleDocumentTypes({ 'Git configuration file': ['gitattributes', 'gitconfig', 'gitignore'] }, 'config'),
+-		...darwinBundleDocumentTypes({ 'HTML template document': ['asp', 'aspx', 'cshtml', 'jshtm', 'jsp', 'phtml', 'shtml'] }, 'html'),
+-		darwinBundleDocumentType(['bat', 'cmd'], 'bat', 'Windows command script'),
+-		darwinBundleDocumentType(['bowerrc'], 'Bower'),
+-		darwinBundleDocumentType(['config', 'editorconfig', 'ini', 'cfg'], 'config', 'Configuration file'),
+-		darwinBundleDocumentType(['hh', 'hpp', 'hxx', 'h++'], 'cpp', 'C++ header file'),
+-		darwinBundleDocumentType(['cc', 'cpp', 'cxx', 'c++'], 'cpp', 'C++ source code'),
+-		darwinBundleDocumentType(['m'], 'default', 'Objective-C source code'),
+-		darwinBundleDocumentType(['mm'], 'cpp', 'Objective-C++ source code'),
+-		darwinBundleDocumentType(['cs', 'csx'], 'csharp', 'C# source code'),
+-		darwinBundleDocumentType(['css'], 'css', 'CSS'),
+-		darwinBundleDocumentType(['go'], 'go', 'Go source code'),
+-		darwinBundleDocumentType(['htm', 'html', 'xhtml'], 'HTML'),
+-		darwinBundleDocumentType(['jade'], 'Jade'),
+-		darwinBundleDocumentType(['jav', 'java'], 'Java'),
+-		darwinBundleDocumentType(['js', 'jscsrc', 'jshintrc', 'mjs', 'cjs'], 'Javascript', 'file'),
++		darwinBundleDocumentType(['editorconfig', 'ini', 'cfg'], 'config', 'Configuration file'),
+ 		darwinBundleDocumentType(['json'], 'JSON'),
+-		darwinBundleDocumentType(['less'], 'Less'),
+-		darwinBundleDocumentType(['markdown', 'md', 'mdoc', 'mdown', 'mdtext', 'mdtxt', 'mdwn', 'mkd', 'mkdn'], 'Markdown'),
+-		darwinBundleDocumentType(['php'], 'PHP', 'source code'),
+-		darwinBundleDocumentType(['ps1', 'psd1', 'psm1'], 'Powershell', 'script'),
+-		darwinBundleDocumentType(['py', 'pyi'], 'Python', 'script'),
+-		darwinBundleDocumentType(['gemspec', 'rb', 'erb'], 'Ruby', 'source code'),
+-		darwinBundleDocumentType(['scss', 'sass'], 'SASS', 'file'),
+-		darwinBundleDocumentType(['sql'], 'SQL', 'script'),
+-		darwinBundleDocumentType(['ts'], 'TypeScript', 'file'),
+-		darwinBundleDocumentType(['tsx', 'jsx'], 'React', 'source code'),
+-		darwinBundleDocumentType(['vue'], 'Vue', 'source code'),
+-		darwinBundleDocumentType(['ascx', 'csproj', 'dtd', 'plist', 'wxi', 'wxl', 'wxs', 'xml', 'xaml'], 'XML'),
+-		darwinBundleDocumentType(['eyaml', 'eyml', 'yaml', 'yml'], 'YAML'),
+-		darwinBundleDocumentType([
+-			'bash', 'bash_login', 'bash_logout', 'bash_profile', 'bashrc',
+-			'profile', 'rhistory', 'rprofile', 'sh', 'zlogin', 'zlogout',
+-			'zprofile', 'zsh', 'zshenv', 'zshrc'
+-		], 'Shell', 'script'),
+-		// Default icon with specified names
++		darwinBundleDocumentType(['markdown', 'md', 'mdown', 'mkd'], 'Markdown'),
++		darwinBundleDocumentType(['xml'], 'XML'),
+ 		...darwinBundleDocumentTypes({
+-			'Clojure source code': ['clj', 'cljs', 'cljx', 'clojure'],
+-			'VS Code workspace file': 'code-workspace',
+-			'CoffeeScript source code': 'coffee',
+-			'Comma Separated Values': 'csv',
+-			'CMake script': 'cmake',
+-			'Dart script': 'dart',
+-			'Diff file': 'diff',
+-			'Dockerfile': 'dockerfile',
+-			'Gradle file': 'gradle',
+-			'Groovy script': 'groovy',
+-			'Makefile': ['makefile', 'mk'],
+-			'Lua script': 'lua',
+-			'Pug document': 'pug',
+-			'Jupyter': 'ipynb',
+-			'Lockfile': 'lock',
++			[`${product.nameLong} workspace file`]: 'code-workspace',
++			'Diff file': ['diff', 'patch'],
+ 			'Log file': 'log',
+-			'Plain Text File': 'txt',
+-			'Xcode project file': 'xcodeproj',
+-			'Xcode workspace file': 'xcworkspace',
+-			'Visual Basic script': 'vb',
+-			'R source code': 'r',
+-			'Rust source code': 'rs',
+-			'Restructured Text document': 'rst',
+-			'LaTeX document': ['tex', 'cls'],
+-			'F# source code': 'fs',
+-			'F# signature file': 'fsi',
+-			'F# script': ['fsx', 'fsscript'],
+-			'SVG document': ['svg'],
+-			'TOML document': 'toml',
+-			'Swift source code': 'swift',
++			'Plain Text File': 'txt'
+ 		}, 'default'),
+-		// Default icon with default name
+-		darwinBundleDocumentType([
+-			'containerfile', 'ctp', 'dot', 'edn', 'handlebars', 'hbs', 'ml', 'mli',
+-			'pl', 'pl6', 'pm', 'pm6', 'pod', 'pp', 'properties', 'psgi', 'rt', 't'
+-		], 'default', product.nameLong + ' document'),
+ 		// Folder support ()
+ 		darwinBundleDocumentType([], 'default', 'Folder', ['public.folder'])
+ 	],

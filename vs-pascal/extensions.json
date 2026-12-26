@@ -1,0 +1,22 @@
+{
+	"keep": [
+		"configuration-editing", "copilot", "debug-server-ready", "diff", "git", "git-base",
+		"github", "github-authentication", "json", "json-language-features", "log",
+		"markdown-basics", "markdown-language-features", "markdown-math", "merge-conflict",
+		"mermaid-markdown-features", "microsoft-authentication", "pdf-preview", "prompt-basics",
+		"references-view", "search-result", "simple-browser", "terminal-suggest",
+		"theme-abyss", "theme-defaults", "theme-kimbie-dark", "theme-modern-icons", "theme-monokai",
+		"theme-monokai-dimmed", "theme-quietlight", "theme-red", "theme-seti", "theme-solarized-dark",
+		"theme-solarized-light", "theme-tomorrow-night-blue", "tunnel-forwarding", "types", "xml"
+	],
+	"remove": [
+		"bat", "clojure", "coffeescript", "cpp", "csharp", "css", "css-language-features", "dart",
+		"debug-auto-launch", "docker", "dotenv", "emmet", "extension-editing", "fsharp", "go", "groovy",
+		"grunt", "gulp", "handlebars", "hlsl", "html", "html-language-features", "ini", "ipynb", "jake",
+		"java", "javascript", "julia", "latex", "less", "lua", "make", "notebook-renderers", "npm",
+		"objective-c", "perl", "php", "php-language-features", "powershell", "pug", "python", "r", "razor",
+		"restructuredtext", "ruby", "rust", "scss", "shaderlab", "shellscript", "sql", "swift",
+		"typescript-basics", "typescript-language-features", "vb", "vscode-api-tests",
+		"vscode-colorize-perf-tests", "vscode-colorize-tests", "vscode-test-resolver", "yaml"
+	]
+}

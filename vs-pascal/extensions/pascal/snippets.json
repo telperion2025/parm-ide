@@ -1,0 +1,17 @@
+{
+	"Program": { "prefix": "program", "body": ["program ${1:${TM_FILENAME_BASE:Project1}};", "", "{\\$mode objfpc}{\\$H+}", "", "begin", "  $0", "end."], "description": "A new program" },
+	"Unit": { "prefix": "unit", "body": ["unit ${1:${TM_FILENAME_BASE:Unit1}};", "", "{\\$mode objfpc}{\\$H+}", "", "interface", "", "$0", "", "implementation", "", "end."], "description": "A new unit" },
+	"Begin and end": { "prefix": "begin", "body": ["begin", "  $0", "end;"] },
+	"If": { "prefix": "if", "body": ["if ${1:condition} then", "begin", "  $0", "end;"] },
+	"If and else": { "prefix": "ifelse", "body": ["if ${1:condition} then", "begin", "  $2", "end", "else", "begin", "  $0", "end;"] },
+	"For": { "prefix": "for", "body": ["for ${1:i} := ${2:0} to ${3:Count - 1} do", "begin", "  $0", "end;"] },
+	"For in": { "prefix": "forin", "body": ["for ${1:Item} in ${2:List} do", "begin", "  $0", "end;"] },
+	"While": { "prefix": "while", "body": ["while ${1:condition} do", "begin", "  $0", "end;"] },
+	"Repeat": { "prefix": "repeat", "body": ["repeat", "  $0", "until ${1:condition};"] },
+	"Case": { "prefix": "case", "body": ["case ${1:value} of", "  ${2:0}: $0;", "end;"] },
+	"Try and finally": { "prefix": "tryf", "body": ["try", "  $0", "finally", "  ${1:Free};", "end;"] },
+	"Try and except": { "prefix": "trye", "body": ["try", "  $0", "except", "  on E: ${1:Exception} do", "    ${2:WriteLn(E.Message)};", "end;"] },
+	"Class": { "prefix": "class", "body": ["${1:TMyClass} = class(${2:TObject})", "private", "  $0", "public", "  constructor Create;", "  destructor Destroy; override;", "end;"] },
+	"Procedure": { "prefix": "procedure", "body": ["procedure ${1:Name}($2);", "begin", "  $0", "end;"] },
+	"Function": { "prefix": "function", "body": ["function ${1:Name}($2): ${3:Integer};", "begin", "  $0", "end;"] }
+}

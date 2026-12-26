@@ -1,0 +1,45 @@
+{
+	"name": "pascal",
+	"displayName": "Pascal Language Basics",
+	"description": "Colours, brackets, folding and snippets for Pascal source, form and project files.",
+	"version": "1.0.0",
+	"publisher": "parm",
+	"license": "MIT",
+	"engines": { "vscode": "*" },
+	"categories": ["Programming Languages", "Snippets"],
+	"contributes": {
+		"languages": [
+			{
+				"id": "pascal",
+				"aliases": ["Pascal", "Object Pascal", "Free Pascal"],
+				"extensions": [".pas", ".pp", ".lpr", ".dpr", ".dpk", ".p", ".inc"],
+				"firstLine": "^\\s*(program|unit|library|package)\\s+\\w[\\w.]*\\s*[;(]",
+				"configuration": "./language-configuration.json"
+			},
+			{
+				"id": "pascal-form",
+				"aliases": ["Pascal Form"],
+				"extensions": [".lfm", ".dfm", ".fmx"],
+				"configuration": "./form-language-configuration.json"
+			},
+			{ "id": "xml", "extensions": [".lpi", ".lpk", ".lps", ".dproj", ".groupproj"] }
+		],
+		"grammars": [
+			{ "language": "pascal", "scopeName": "source.pascal", "path": "./syntaxes/pascal.tmLanguage.json" },
+			{ "language": "pascal-form", "scopeName": "source.pascal.form", "path": "./syntaxes/form.tmLanguage.json" },
+			{
+				"scopeName": "markdown.pascal.codeblock",
+				"path": "./syntaxes/markdown.tmLanguage.json",
+				"injectTo": ["text.html.markdown"],
+				"embeddedLanguages": { "meta.embedded.block.pascal": "pascal" }
+			}
+		],
+		"snippets": [{ "language": "pascal", "path": "./snippets.json" }],
+		"configurationDefaults": {
+			"files.defaultLanguage": "pascal",
+			"files.exclude": { "**/*.ppu": true, "**/*.o": true, "**/*.lps": true },
+			"[pascal]": { "editor.tabSize": 2, "editor.insertSpaces": true, "editor.wordBasedSuggestions": "matchingDocuments" },
+			"[pascal-form]": { "editor.tabSize": 2, "editor.insertSpaces": true }
+		}
+	}
+}

@@ -1,0 +1,18 @@
+{
+	"comments": { "lineComment": "//", "blockComment": ["{", "}"] },
+	"brackets": [["(", ")"], ["[", "]"], ["begin", "end"], ["case", "end"], ["try", "end"], ["asm", "end"], ["repeat", "until"]],
+	"colorizedBracketPairs": [["(", ")"], ["[", "]"]],
+	"autoClosingPairs": [
+		{ "open": "(", "close": ")", "notIn": ["string", "comment"] },
+		{ "open": "[", "close": "]", "notIn": ["string", "comment"] },
+		{ "open": "{", "close": "}", "notIn": ["string", "comment"] },
+		{ "open": "'", "close": "'", "notIn": ["string", "comment"] }
+	],
+	"surroundingPairs": [["(", ")"], ["[", "]"], ["{", "}"], ["'", "'"]],
+	"wordPattern": "&?[A-Za-z_][A-Za-z0-9_]*|\\$[0-9A-Fa-f]+|\\d+(\\.\\d+)?",
+	"indentationRules": {
+		"increaseIndentPattern": { "pattern": "^\\s*((begin|try|finally|except|repeat|asm|record|var|const|type|uses|resourcestring|threadvar|private|protected|public|published|strict\\s+\\w+)\\b[^;]*|.*\\b(begin|of|record|class|class\\s*\\([^)]*\\)|interface\\s*\\(.*\\)|object|then|else|do|try|repeat)\\s*)((//|\\{).*)?$", "flags": "i" },
+		"decreaseIndentPattern": { "pattern": "^\\s*(end|until|finally|except|else|begin|implementation|initialization|finalization|private|protected|public|published)\\b.*$", "flags": "i" }
+	},
+	"folding": { "offSide": false, "markers": { "start": "^\\s*\\{\\$region\\b", "end": "^\\s*\\{\\$endregion\\b" } }
+}

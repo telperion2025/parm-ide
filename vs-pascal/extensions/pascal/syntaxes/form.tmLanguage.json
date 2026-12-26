@@ -1,0 +1,50 @@
+{
+	"name": "Pascal Form",
+	"scopeName": "source.pascal.form",
+	"patterns": [
+		{
+			"match": "(?i)^\\s*(object|inherited|inline)\\s+(?:(\\w+)\\s*:\\s*)?([\\w.]+)",
+			"captures": {
+				"1": {
+					"name": "keyword.control.pascal"
+				},
+				"2": {
+					"name": "variable.other.pascal"
+				},
+				"3": {
+					"name": "entity.name.type.class.pascal"
+				}
+			}
+		},
+		{
+			"name": "keyword.control.pascal",
+			"match": "(?i)^\\s*(?:end|item)\\b"
+		},
+		{
+			"match": "^\\s*([\\w.]+)\\s*(=)",
+			"captures": {
+				"1": {
+					"name": "support.type.property-name.pascal"
+				},
+				"2": {
+					"name": "keyword.operator.assignment.pascal"
+				}
+			}
+		},
+		{
+			"name": "string.unquoted.binary.pascal",
+			"begin": "\\{",
+			"end": "\\}"
+		},
+		{
+			"include": "source.pascal#strings"
+		},
+		{
+			"include": "source.pascal#numbers"
+		},
+		{
+			"name": "constant.language.pascal",
+			"match": "(?i)\\b(?:true|false|nil)\\b"
+		}
+	]
+}
