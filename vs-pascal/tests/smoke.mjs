@@ -104,9 +104,11 @@ try {
 	await page.waitForFunction(() => new Set([...document.querySelectorAll('.monaco-editor .view-line span span')].map(span => getComputedStyle(span).color)).size > 4, undefined, { timeout: 20000 });
 	const seen = await colours();
 	assert.notEqual(seen['begin'], seen['// a comment'], 'keywords and comments differ');
-	assert.equal(await page.locator('.monaco-editor .unexpected-closing-bracket').count(), 0, "no 'end' is marked as unpaired");
-	console.log('ok: Pascal is coloured');
+	// The editor first pairs brackets without knowing the grammar, and corrects that in the background
+	await page.waitForFunction(() => !document.querySelector('.monaco-editor .unexpected-closing-bracket'), undefined, { timeout: 15000 })
+		.catch(() => assert.fail("an 'end' is marked as unpaired"));
 	await shoot('pascal');
+	console.log('ok: Pascal is coloured');
 
 	await open('unit1.lfm', 'Pascal Form');
 	await shoot('form');
