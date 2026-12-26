@@ -26,9 +26,19 @@ fi
 export PATH=$work/$node/bin:$PATH COREPACK_HOME=$work/corepack COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 mkdir -p "$work/bin"; corepack enable --install-directory "$work/bin" pnpm; export PATH=$work/bin:$PATH
 
-if ! grep -q '"applicationName": "vs-pascal"' "$src/product.json"; then node "$here/prepare.mjs" "$src"; fi
+# Prepare the source again whenever something in this folder has changed. The stamp shows that this script made
+# the changes in there, so it can undo them. Source that was changed any other way is left alone.
+stamp=$src/.build/vs-pascal.stamp
+recipe=$(cd "$here/.." && { cat CREDITS.md; find vs-pascal -type f ! -path 'vs-pascal/tests/*' ! -name .DS_Store | LC_ALL=C sort | while read -r f; do echo "$f"; cat "$f"; done; } | openssl dgst -sha256 | awk '{ print $NF }')
+if [ ! -f "$stamp" ] || [ "$(cat "$stamp")" != "$recipe" ]; then
+	if [ -f "$stamp" ]; then git -C "$src" reset -q --hard; git -C "$src" clean -qfd; fi
+	node "$here/prepare.mjs" "$src"
+	mkdir -p "$src/.build"; echo "$recipe" > "$stamp"
+fi
 cd "$src"
 export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 pnpm install --no-frozen-lockfile
 pnpm run gulp "vscode-$os-$arch-min"
+# Without this only the program inside is signed, and macOS sees a damaged app
+if [ "$os" = darwin ]; then codesign --force --deep --sign - "$work/VSCode-$os-$arch/VS-Pascal.app"; fi
 echo "Built $work/VSCode-$os-$arch"

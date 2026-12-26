@@ -15,6 +15,7 @@ An IDE for Pascal, made by joining open source projects: the editor from VS Code
 `vs-pascal/` holds only our changes, not a copy of VS Code, so that taking in a new version stays easy.
 
 - `build.sh` fetches VS Code and Node.js, applies the changes and builds the app for this computer, a Mac or Linux. It needs git, Python 3, a C++ compiler and about 15 GB. On a Mac, get the compiler with `xcode-select --install`.
+  Run it again after a change here, and it starts from clean source. That undoes edits made by hand in `build/vscode`.
 - `upstream.json` is the version of VS Code.
 - `extensions.json` lists the built-in extensions to keep and to remove. The build stops if VS Code adds one that is on neither list.
 - `product.json` has the name, the identifiers and the extension source.
