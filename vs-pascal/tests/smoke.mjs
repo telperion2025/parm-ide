@@ -86,6 +86,7 @@ delete env.ELECTRON_RUN_AS_NODE;
 const run = await _electron.launch({
 	executablePath: executable, env, timeout: 60000,
 	args: [folder, '--user-data-dir', path.join(temp, 'user'), '--extensions-dir', path.join(temp, 'extensions'), '--disable-updates', '--skip-release-notes', '--skip-welcome',
+		'--use-inmemory-secretstorage', '--use-mock-keychain', // or macOS asks for the login keychain
 		...(process.getuid?.() === 0 ? ['--no-sandbox'] : [])]
 });
 try {
