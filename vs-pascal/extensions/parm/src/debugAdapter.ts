@@ -68,8 +68,8 @@ export class PascalDebugAdapter {
 		this.process.stdout!.on('data', data => this.receive(data));
 		this.process.stderr!.on('data', data => this.output(String(data)));
 		this.process.stdin!.on('error', () => { /* 'exit' tells it */ });
-		this.process.on('error', error => this.end(`${debuggerPath} doesn't start: ${error.message}\n`));
-		this.process.on('exit', () => this.end());
+		this.process.on('error', error => this.end(`${debuggerPath} doesn't start: ${error.message}`));
+		this.process.on('exit', (code, signal) => this.end(code === 0 ? undefined : crashed(debuggerPath, signal ?? `exit code ${code}`)));
 	}
 
 	dispose(): void {
@@ -381,14 +381,20 @@ export class PascalDebugAdapter {
 		}
 		this.ended = true;
 		if (reason) {
-			this.output(reason);
+			this.output(`${reason}\n`);
 		}
 		for (const resolve of this.waiting.values()) {
 			resolve({ seq: 0, type: 'response', success: false, message: reason ?? 'The debugger has ended' });
 		}
 		this.waiting.clear();
-		this.send({ seq: 0, type: 'event', event: 'terminated' });
+		// After those answers have gone out: once a session has ended, the editor doesn't show why
+		setTimeout(() => this.send({ seq: 0, type: 'event', event: 'terminated' }), 100);
 	}
+}
+
+function crashed(debuggerPath: string, how: string): string {
+	const advice = process.platform === 'darwin' ? ' It may be too old for this version of macOS. Look for new command line tools in System Settings > General > Software Update.' : '';
+	return `The debugger crashed (${how}): ${debuggerPath}.${advice}`;
 }
 
 const quote = (text: string) => `'${text.replaceAll('\'', '\'\'')}'`;
