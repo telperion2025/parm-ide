@@ -20,6 +20,9 @@
 					"include": "#asm"
 				},
 				{
+					"include": "#typebody"
+				},
+				{
 					"include": "#routine"
 				},
 				{
@@ -196,6 +199,29 @@
 					"name": "entity.name.function.pascal"
 				}
 			}
+		},
+		"typebody": {
+			"begin": "(?i)(?<![&.\\w])(?:(?=record\\b(?!\\s*[,;>]))|(?<==)|(?<==\\s)|(?<=:)|(?<=:\\s)|(?<=\\bof\\s)|(?<=packed\\s))\\s*(type\\s+helper|class(?:\\s+(?:abstract|sealed|helper))?|record(?:\\s+helper)?|object|objcclass|objcprotocol|objccategory|interface|dispinterface)\\b(?!\\s*(?:;|of\\b|\\([^)]*\\)\\s*;))",
+			"beginCaptures": {
+				"1": {
+					"name": "keyword.other.pascal"
+				}
+			},
+			"end": "(?i)(?<![&.\\w])end\\b",
+			"endCaptures": {
+				"0": {
+					"name": "keyword.other.type-end.pascal"
+				}
+			},
+			"patterns": [
+				{
+					"name": "keyword.other.type-end.pascal",
+					"match": "(?i)(?<![&.\\w])(?:case|of)\\b"
+				},
+				{
+					"include": "#code"
+				}
+			]
 		},
 		"declaration": {
 			"patterns": [
