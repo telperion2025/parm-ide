@@ -122,9 +122,10 @@ try {
 		await page.getByRole('tab', { name: file }).first().waitFor();
 	};
 	const goTo = async line => {
-		await page.keyboard.press(app.mac ? 'Control+G' : 'Control+G');
+		await page.keyboard.press('Control+G');
 		await page.keyboard.type(String(line));
 		await page.keyboard.press('Enter');
+		await page.locator('.quick-input-widget').waitFor({ state: 'hidden' });
 	};
 	const terminal = text => page.waitForFunction(text => [...document.querySelectorAll('.xterm-rows')].some(rows => rows.innerText.replaceAll('\u00a0', ' ').includes(text)), text);
 
