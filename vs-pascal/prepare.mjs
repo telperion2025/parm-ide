@@ -65,7 +65,9 @@ fs.cpSync(path.join(here, 'icon', 'resources'), target, { recursive: true });
 fs.copyFileSync(path.join(here, '..', 'CREDITS.md'), path.join(target, 'CREDITS.md'));
 
 // 4. Name
-edit('product.json', text => JSON.stringify({ ...JSON.parse(text), ...overrides }, null, '\t') + '\n');
+// Mac builds are test builds until there is a certificate to sign them with (see patch 0004)
+const testBuild = process.platform === 'darwin' ? { testBuild: true } : {};
+edit('product.json', text => JSON.stringify({ ...JSON.parse(text), ...overrides, ...testBuild }, null, '\t') + '\n');
 edit('src/vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent.ts', text =>
 	text.replace(/(localize\((?:'[^']*'|\{[^}]*\}), )(["'])(.*?)\2/g, (_, start, quote, words) => start + quote + words.replaceAll('VS Code', overrides.nameLong) + quote));
 

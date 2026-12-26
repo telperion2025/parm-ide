@@ -30,6 +30,8 @@ const expected = [
 assert.deepEqual([...languages].sort(), expected.sort(), 'languages in the package');
 assert.ok(fs.existsSync(path.join(resources, 'CREDITS.md')), 'CREDITS.md is in the package');
 assert.ok(fs.existsSync(path.join(resources, 'LICENSE.txt')), "VS Code's licence is in the package");
+const testBuild = JSON.parse(fs.readFileSync(path.join(resources, 'product.json'), 'utf8')).testBuild === true;
+assert.ok(testBuild || !mac, 'a Mac build without a certificate is marked as a test build');
 console.log('ok: only Pascal and the file types the editor needs');
 
 // How it runs
@@ -86,7 +88,8 @@ delete env.ELECTRON_RUN_AS_NODE;
 const run = await _electron.launch({
 	executablePath: executable, env, timeout: 60000,
 	args: [folder, '--user-data-dir', path.join(temp, 'user'), '--extensions-dir', path.join(temp, 'extensions'), '--disable-updates', '--skip-release-notes', '--skip-welcome',
-		'--use-inmemory-secretstorage', '--use-mock-keychain', // or macOS asks for the login keychain
+		// A test build does this by itself. Without it, macOS asks for the login keychain.
+		...(testBuild ? [] : ['--use-inmemory-secretstorage', '--use-mock-keychain']),
 		...(process.getuid?.() === 0 ? ['--no-sandbox'] : [])]
 });
 try {
@@ -99,6 +102,12 @@ try {
 		console.log(`ok: ${file} opens as ${language}`);
 	};
 	assert.match(await run.evaluate(({ app }) => app.getName()), /VS-Pascal/i);
+
+	if (testBuild) {
+		const [mock, argv] = await run.evaluate(({ app }) => [app.commandLine.hasSwitch('use-mock-keychain'), process.argv]);
+		assert.ok(mock && argv.includes('--use-inmemory-secretstorage'), 'a test build stays out of the keychain');
+		console.log('ok: this test build stays out of the keychain');
+	}
 
 	await open('hello.pas', 'Pascal');
 	const colours = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.monaco-editor .view-line span span')].map(span => [span.textContent.trim(), getComputedStyle(span).color])));

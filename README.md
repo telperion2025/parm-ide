@@ -26,4 +26,6 @@ An IDE for Pascal, made by joining open source projects: the editor from VS Code
 
 What stays besides Pascal: Markdown, JSON (the editor's settings), XML (Lazarus project files), and Git, diff and log files. Notebooks and the JavaScript debugger go with the languages they serve.
 
+Mac builds are test builds for now: they aren't signed with a certificate, so they don't use the keychain and forget sign-ins when they close.
+
 To move to a new VS Code, change the tag and commit in `upstream.json`, delete `build/vscode` and run `build.sh`.

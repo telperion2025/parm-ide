@@ -1,0 +1,31 @@
+diff --git a/src/mainImpl.ts b/src/mainImpl.ts
+index aad3e1ce..b60c4ec2 100644
+--- a/src/mainImpl.ts
++++ b/src/mainImpl.ts
+@@ -33,6 +33,14 @@ perf.mark('code/didLoadMainBundle');
+ // Enable portable support
+ const portable = configurePortable(product);
+ 
++// A test build has no signing certificate, so macOS takes every rebuild for another app and asks
++// again whether it may read the key in the login keychain. Stay away from the keychain, and keep
++// secrets in memory only, because without that key they wouldn't be protected on disk.
++if (product.testBuild) {
++	app.commandLine.appendSwitch('use-mock-keychain');
++	process.argv.splice(1, 0, '--use-inmemory-secretstorage');
++}
++
+ const args = parseCLIArgs();
+ // Configure static command line arguments
+ perf.mark('code/willConfigureCommandlineSwitches');
+diff --git a/src/vs/base/common/product.ts b/src/vs/base/common/product.ts
+index 92bf86e1..53bdb61d 100644
+--- a/src/vs/base/common/product.ts
++++ b/src/vs/base/common/product.ts
+@@ -124,6 +124,7 @@ export interface IProductConfiguration {
+ 	readonly version: string;
+ 	readonly date?: string;
+ 	readonly quality?: string;
++	readonly testBuild?: boolean;
+ 	readonly commit?: string;
+ 
+ 	readonly nameShort: string;

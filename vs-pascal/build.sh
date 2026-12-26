@@ -9,6 +9,10 @@ mkdir -p "$(dirname "$src")"; src=$(cd "$(dirname "$src")" && pwd)/$(basename "$
 case $(uname -s) in Darwin) os=darwin;; Linux) os=linux;; *) echo "Only macOS and Linux for now" >&2; exit 1;; esac
 case $(uname -m) in arm64|aarch64) arch=arm64;; x86_64) arch=x64;; *) echo "Unknown processor $(uname -m)" >&2; exit 1;; esac
 
+# A few of VS Code's test files are in Git LFS. Leave those as they are, so that this works without git-lfs.
+export GIT_CONFIG_COUNT=4 GIT_CONFIG_KEY_0=filter.lfs.smudge GIT_CONFIG_VALUE_0= GIT_CONFIG_KEY_1=filter.lfs.clean GIT_CONFIG_VALUE_1= \
+	GIT_CONFIG_KEY_2=filter.lfs.process GIT_CONFIG_VALUE_2= GIT_CONFIG_KEY_3=filter.lfs.required GIT_CONFIG_VALUE_3=false
+
 if [ ! -d "$src" ]; then
 	tag=$(sed -n 's/.*"tag": "\(.*\)".*/\1/p' "$here/upstream.json")
 	repo=$(sed -n 's/.*"repository": "\(.*\)".*/\1/p' "$here/upstream.json")
