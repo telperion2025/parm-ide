@@ -61,6 +61,10 @@ edit('build/lib/extensions.ts', text => text.replace(removedScript, ''));
 
 // 3. Add Pascal, the icon and the credits
 fs.cpSync(path.join(here, 'extensions'), path.join(target, 'extensions'), { recursive: true });
+// The parm extension has code, so the build has to know it. These lists are in order of name.
+edit('build/npm/dirs.ts', text => text.replace(/^(\s*)'extensions\/references-view',\n/m, `$1'extensions/parm',\n$&`));
+edit('build/gulpfile.extensions.ts', text => text.replace(/^(\s*)'extensions\/references-view\/tsconfig\.json',\n/m, `$1'extensions/parm/tsconfig.json',\n$&`));
+edit('pnpm-workspace.yaml', text => text.replace(/^(\s*- )extensions\/references-view\n/m, `$1extensions/parm\n$&`));
 fs.cpSync(path.join(here, 'icon', 'resources'), target, { recursive: true });
 fs.copyFileSync(path.join(here, '..', 'CREDITS.md'), path.join(target, 'CREDITS.md'));
 

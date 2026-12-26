@@ -2,16 +2,13 @@
 // <app> is VSCode-darwin-arm64/VS-Pascal.app or VSCode-linux-x64. Playwright comes from the VS Code source next to it.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
+import { launch, locate } from './app.mjs';
 
-const app = path.resolve(process.argv[2]);
+const app = locate(process.argv[2]);
+const { mac, resources } = app;
 const shots = process.argv[3] && path.resolve(process.argv[3]);
-const mac = app.endsWith('.app');
-const resources = path.join(app, mac ? 'Contents/Resources/app' : 'resources/app');
-const executable = mac ? path.join(app, 'Contents/MacOS/VS-Pascal') : path.join(app, 'vs-pascal');
-const source = path.join(app, mac ? '../..' : '..', 'vscode');
 
 // What is in the package
 const languages = new Set();
@@ -30,16 +27,14 @@ const expected = [
 assert.deepEqual([...languages].sort(), expected.sort(), 'languages in the package');
 assert.ok(fs.existsSync(path.join(resources, 'CREDITS.md')), 'CREDITS.md is in the package');
 assert.ok(fs.existsSync(path.join(resources, 'LICENSE.txt')), "VS Code's licence is in the package");
-const testBuild = JSON.parse(fs.readFileSync(path.join(resources, 'product.json'), 'utf8')).testBuild === true;
+const { testBuild } = app;
 assert.ok(testBuild || !mac, 'a Mac build without a certificate is marked as a test build');
 console.log('ok: only Pascal and the file types the editor needs');
 
 // How it runs
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vs-pascal-'));
 const folder = path.join(temp, 'demo');
-fs.mkdirSync(path.join(temp, 'user', 'User'), { recursive: true });
 fs.mkdirSync(folder);
-fs.writeFileSync(path.join(temp, 'user', 'User', 'settings.json'), '{ "workbench.startupEditor": "none", "security.workspace.trust.enabled": false }');
 fs.writeFileSync(path.join(folder, 'hello.pas'), `program Hello;
 
 {$mode objfpc}{$H+}
@@ -82,16 +77,7 @@ fs.writeFileSync(path.join(folder, 'unit1.lfm'), "object Form1: TForm1\n  Left =
 fs.writeFileSync(path.join(folder, 'project1.lpi'), '<?xml version="1.0" encoding="UTF-8"?>\n<CONFIG/>\n');
 fs.writeFileSync(path.join(folder, 'script.py'), 'def f():\n    return 1\n');
 
-const { _electron } = createRequire(path.join(source, 'package.json'))('playwright-core');
-const env = { ...process.env };
-delete env.ELECTRON_RUN_AS_NODE;
-const run = await _electron.launch({
-	executablePath: executable, env, timeout: 60000,
-	args: [folder, '--user-data-dir', path.join(temp, 'user'), '--extensions-dir', path.join(temp, 'extensions'), '--disable-updates', '--skip-release-notes', '--skip-welcome',
-		// A test build does this by itself. Without it, macOS asks for the login keychain.
-		...(testBuild ? [] : ['--use-inmemory-secretstorage', '--use-mock-keychain']),
-		...(process.getuid?.() === 0 ? ['--no-sandbox'] : [])]
-});
+const run = await launch(app, temp, folder);
 try {
 	const page = await run.firstWindow();
 	await page.waitForSelector('.monaco-workbench .statusbar', { timeout: 60000 });

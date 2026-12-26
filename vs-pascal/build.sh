@@ -42,6 +42,16 @@ fi
 cd "$src"
 export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 pnpm install --no-frozen-lockfile
+
+# The program for code completion. It takes a Pascal compiler to build, and without it the rest still works.
+pasls=$work/pasls; want=$(cat "$here"/pasls.* | openssl dgst -sha256 | awk '{ print $NF }')
+if [ ! -x "$pasls/pasls" ] || [ "$(cat "$pasls/stamp" 2>/dev/null)" != "$want" ]; then
+	code=0; "$here/pasls.sh" "$pasls" "$pasls/pasls" || code=$?
+	case $code in 0) echo "$want" > "$pasls/stamp";; 3) echo "Building without code completion" >&2;; *) exit $code;; esac
+fi
+rm -rf extensions/parm/bin
+if [ -x "$pasls/pasls" ]; then mkdir -p extensions/parm/bin; cp "$pasls/pasls" "$pasls/pasls-COPYING.txt" extensions/parm/bin/; fi
+
 pnpm run gulp "vscode-$os-$arch-min"
 # Without this only the program inside is signed, and macOS sees a damaged app
 if [ "$os" = darwin ]; then codesign --force --deep --sign - "$work/VSCode-$os-$arch/VS-Pascal.app"; fi

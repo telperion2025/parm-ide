@@ -4,8 +4,8 @@ An IDE for Pascal, made by joining open source projects: the editor from VS Code
 
 | Phase | What | State |
 |---|---|---|
-| 1. `vs-pascal` | VS Code's open source build, for Pascal only | In progress |
-| 2 | Build, run, debug and completion with PARM | Next |
+| 1. `vs-pascal` | VS Code's open source build, for Pascal only | Works |
+| 2 | Build, run, debug and completion with PARM | In progress |
 | 3 | The Lazarus form designer, in step with the editor | Planned |
 
 "VS-Pascal" is a working name. It needs another one before a public release, because "VS" is associated with Microsoft's products.
@@ -20,12 +20,32 @@ An IDE for Pascal, made by joining open source projects: the editor from VS Code
 - `extensions.json` lists the built-in extensions to keep and to remove. The build stops if VS Code adds one that is on neither list.
 - `product.json` has the name, the identifiers and the extension source.
 - `extensions/pascal` is the Pascal support.
+- `extensions/parm` builds, runs and debugs programs and starts the language server.
+- `pasls.sh` builds the language server, which does completion, from the sources in `pasls.json` with `pasls.patch`. It needs PARM or Free Pascal; without one, `build.sh` leaves completion out.
 - `patches/` changes VS Code's own code: file types, the About box and the credits.
 - `icon/make.py` draws the icon.
-- `tests/smoke.mjs` starts a built app and checks it.
+- `tests/smoke.mjs` starts a built app and checks the editor. `tests/pascal.mjs` builds, runs, debugs and completes Pascal in it, and needs PARM.
 
 What stays besides Pascal: Markdown, JSON (the editor's settings), XML (Lazarus project files), and Git, diff and log files. Notebooks and the JavaScript debugger go with the languages they serve.
 
 Mac builds are test builds for now: they aren't signed with a certificate, so they don't use the keychain and forget sign-ins when they close.
+
+### How it finds PARM
+
+It takes the first of these: the folder in the setting `parm.path`, `$PARM_HOME`, `~/.parm`, `/usr/local/parm`, and then `fpc` on the path. A PARM folder has a `parm.json`:
+
+```json
+{ "name": "PARM", "version": "3.3.1", "commit": "...", "compiler": "bin/fpc", "target": "aarch64-darwin", "source": "src" }
+```
+
+The paths in it are relative to that folder. `source` holds `rtl` and `packages`, for completion and going to definitions. The compiler has to work without extra options.
+
+### Programs and projects
+
+F5 debugs, Ctrl+F5 runs, and Cmd+Shift+B (Ctrl+Shift+B on Linux) builds. That is the program in the active editor, or the Lazarus project (`.lpi`) or program that the active unit belongs to. Compiled units go to `lib/`, apart for debug and release.
+
+- From a project it takes the main file, output, search folders, language mode and custom options of its first build mode.
+- A project that uses Lazarus packages is built by Lazarus's `lazbuild` with Lazarus's own compiler, not PARM: building those packages with PARM would replace the ones that Lazarus needs. That includes projects with forms.
+- Debugging uses LLDB, which has no Pascal support of its own. `debugAdapter.ts` puts names, strings, arrays, sets and expressions into Pascal, partly by looking up declarations in the source.
 
 To move to a new VS Code, change the tag and commit in `upstream.json`, delete `build/vscode` and run `build.sh`.

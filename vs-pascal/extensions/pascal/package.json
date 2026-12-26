@@ -63,6 +63,7 @@
 				"path": "./syntaxes/pascal.tmLanguage.json",
 				"unbalancedBracketScopes": [
 					"keyword.other.type-end.pascal",
+					"keyword.control.file-end.pascal",
 					"meta.asm.pascal"
 				]
 			},

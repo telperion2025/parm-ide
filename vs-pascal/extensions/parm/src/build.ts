@@ -1,0 +1,245 @@
+import { type ChildProcess, spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import * as vscode from 'vscode';
+import { compilerArguments, isProgram, type Mode, type Program, programsIn, readProgram, unitFolder } from './project';
+import { type Compiler, findLazbuild, requireCompiler } from './toolchain';
+
+/** How long a terminal counts as starting, with some to spare. */
+const launchingTime = 700;
+const errorInCode = /\(\d+(?:,\d+)?\) (?:Error|Fatal): /;
+const programExtension = /\.(lpi|lpr|dpr|pas|pp|p)$/i;
+
+export function currentMode(scope?: vscode.Uri): Mode {
+	return vscode.workspace.getConfiguration('parm', scope).get<Mode>('mode', 'debug');
+}
+
+function activeFile(): vscode.Uri | undefined {
+	const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
+	const uri = vscode.window.activeTextEditor?.document.uri ?? (input instanceof vscode.TabInputText ? input.uri : undefined);
+	return uri?.scheme === 'file' ? uri : undefined;
+}
+
+/** The project or program file to build, for a file or for whatever is open. Asks when it can't tell. */
+export async function findProgram(from = activeFile()): Promise<string | undefined> {
+	const folder = (from && vscode.workspace.getWorkspaceFolder(from) || vscode.workspace.workspaceFolders?.[0])?.uri.fsPath;
+	const chosen = vscode.workspace.getConfiguration('parm', from).get<string>('program', '');
+	if (chosen) {
+		return path.resolve(folder ?? '', chosen);
+	}
+	if (from && /\.lpi$/i.test(from.fsPath)) {
+		return from.fsPath;
+	}
+	if (from && programExtension.test(from.fsPath)) {
+		const source = (await vscode.workspace.openTextDocument(from)).getText();
+		if (isProgram(from.fsPath, source)) {
+			const project = from.fsPath.replace(programExtension, '.lpi');
+			return fs.existsSync(project) ? project : from.fsPath;
+		}
+	}
+	// A unit belongs to the nearest project above it
+	let candidates: string[] = [];
+	const top = folder ?? (from && path.dirname(from.fsPath));
+	for (let look = from ? path.dirname(from.fsPath) : top; look; look = path.dirname(look)) {
+		candidates = programsIn(look);
+		if (candidates.length || look === top || look === path.dirname(look)) {
+			break;
+		}
+	}
+	const projects = candidates.filter(file => /\.lpi$/i.test(file));
+	if (projects.length === 1 || candidates.length === 1) {
+		return projects[0] ?? candidates[0];
+	}
+	return candidates.length ? selectProgram(candidates) : undefined;
+}
+
+/** Lets the user choose a program, and remembers it in the folder's settings. */
+export async function selectProgram(candidates?: string[]): Promise<string | undefined> {
+	if (!candidates) {
+		const files = await vscode.workspace.findFiles('**/*.{lpi,lpr,dpr,pas,pp,p}', '**/{lib,backup,node_modules}/**', 2000);
+		candidates = [...new Set(files.map(file => path.dirname(file.fsPath)))].sort().flatMap(programsIn);
+	}
+	const automatic = { label: 'Automatic', description: 'The program in the active editor, or the project of the active unit', file: '' };
+	const items = candidates.map(file => ({ label: path.basename(file), description: vscode.workspace.asRelativePath(path.dirname(file)), file }));
+	const picked = await vscode.window.showQuickPick([...items, automatic], { placeHolder: 'Which program should be built and run?' });
+	if (!picked) {
+		return undefined;
+	}
+	const folder = vscode.workspace.workspaceFolders?.[0];
+	if (folder) {
+		await vscode.workspace.getConfiguration('parm', folder).update('program', picked.file ? path.relative(folder.uri.fsPath, picked.file) : undefined, vscode.ConfigurationTarget.Workspace);
+	}
+	return picked.file || undefined;
+}
+
+interface BuildRequest {
+	/** The .lpi or program file. If it's left out, it's the current one. */
+	readonly program?: string;
+	readonly mode?: Mode;
+	readonly everything?: boolean;
+	/** Gets the program that was built, or nothing if that didn't work. */
+	readonly ended?: (program?: Program, errorsInCode?: boolean) => void;
+}
+
+/** A terminal that shows the compiler at work. */
+class BuildTerminal implements vscode.Pseudoterminal {
+	private readonly writeEmitter = new vscode.EventEmitter<string>();
+	private readonly closeEmitter = new vscode.EventEmitter<number>();
+	readonly onDidWrite = this.writeEmitter.event;
+	readonly onDidClose = this.closeEmitter.event;
+	private process: ChildProcess | undefined;
+	private log = '';
+
+	constructor(private readonly request: BuildRequest) { }
+
+	open(): void {
+		// A terminal that ends with an error sooner than this says that it couldn't start
+		const started = new Promise(resolve => setTimeout(resolve, launchingTime));
+		this.build().then(async code => {
+			this.request.ended?.(undefined, errorInCode.test(this.log));
+			if (code !== 0) {
+				await started;
+			}
+			this.closeEmitter.fire(code);
+		}, async error => {
+			this.write(`\x1b[31m${error.message}\x1b[0m\n`);
+			vscode.window.showErrorMessage(error.message);
+			this.request.ended?.();
+			await started;
+			this.closeEmitter.fire(1);
+		});
+	}
+
+	close(): void {
+		this.process?.kill();
+		this.request.ended?.();
+	}
+
+	private write(text: string): void {
+		this.writeEmitter.fire(text.replace(/\r?\n/g, '\r\n'));
+	}
+
+	private async build(): Promise<number> {
+		const file = this.request.program ?? await findProgram();
+		if (!file) {
+			throw new Error('There is no Pascal program to build. Open one, or a folder with a project.');
+		}
+		const scope = vscode.Uri.file(file);
+		const mode = this.request.mode ?? currentMode(scope);
+		const compiler = await requireCompiler();
+		const program = readProgram(file, compiler);
+		const extra = vscode.workspace.getConfiguration('parm', scope).get<string[]>('compilerOptions', []);
+
+		const lazarus = program.packages.length > 0;
+		this.write(`\x1b[1mBuilding ${path.basename(file)}\x1b[0m ${lazarus ? `with Lazarus and its own compiler, for ${program.packages.join(', ')}` : `for ${mode} with ${compiler.name}${compiler.isParm ? '' : ', because PARM isn\'t installed'}`}\n`);
+		const start = Date.now();
+		const code = lazarus
+			? await this.buildWithLazarus(program)
+			: await this.compile(program, compiler, mode, extra);
+		if (code === 0) {
+			this.write(`\x1b[32mBuilt ${program.output}\x1b[0m in ${((Date.now() - start) / 1000).toFixed(1)} s\n`);
+			this.request.ended?.(program);
+		} else {
+			this.write(`\x1b[31mNot built\x1b[0m\n`);
+			if (/ld: |linker command failed|SDK/i.test(this.log) && compiler.isParm && fs.existsSync(path.join(path.dirname(compiler.path), 'parm-setup'))) {
+				this.write(`If Xcode or its tools were updated or moved, run ${path.join(path.dirname(compiler.path), 'parm-setup')} again.\n`);
+			}
+		}
+		return code;
+	}
+
+	private async compile(program: Program, compiler: Compiler, mode: Mode, extra: string[]): Promise<number> {
+		await fs.promises.mkdir(unitFolder(program, compiler, mode), { recursive: true });
+		await fs.promises.mkdir(path.dirname(program.output), { recursive: true });
+		return this.start(compiler.path, compilerArguments(program, compiler, mode, extra, this.request.everything), path.dirname(program.file));
+	}
+
+	/**
+	 * Lazarus's packages are built for one compiler. Building them with PARM would replace the ones that
+	 * the user's Lazarus needs, so this leaves the choice of compiler and options to Lazarus.
+	 */
+	private buildWithLazarus(program: Program): Promise<number> {
+		const lazbuild = findLazbuild();
+		if (!lazbuild) {
+			throw new Error(`${path.basename(program.file)} uses Lazarus packages (${program.packages.join(', ')}). Install Lazarus to build it, or set parm.lazbuild.`);
+		}
+		return this.start(lazbuild, [...(this.request.everything ? ['--build-all'] : []), program.file], path.dirname(program.file));
+	}
+
+	private start(command: string, args: string[], cwd: string): Promise<number> {
+		return new Promise((resolve, reject) => {
+			this.process = spawn(command, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
+			const show = (data: string) => {
+				this.log += data;
+				this.write(data);
+			};
+			this.process.stdout!.setEncoding('utf8').on('data', show);
+			this.process.stderr!.setEncoding('utf8').on('data', show);
+			this.process.on('error', reject);
+			this.process.on('close', code => resolve(code ?? 1));
+		});
+	}
+}
+
+function buildTask(request: BuildRequest, name: string, definition: vscode.TaskDefinition = { type: 'parm', ...request.mode && { mode: request.mode } }): vscode.Task {
+	const task = new vscode.Task(definition, vscode.TaskScope.Workspace, name, 'Pascal', new vscode.CustomExecution(async () => new BuildTerminal(request)), '$parm');
+	task.group = vscode.TaskGroup.Build;
+	task.presentationOptions = { reveal: vscode.TaskRevealKind.Silent, clear: true, showReuseMessage: false };
+	return task;
+}
+
+export class BuildTaskProvider implements vscode.TaskProvider {
+	provideTasks(): vscode.Task[] {
+		return [buildTask({}, 'Build'), buildTask({ mode: 'debug' }, 'Build for debugging'), buildTask({ mode: 'release' }, 'Build for release')];
+	}
+
+	resolveTask(task: vscode.Task): vscode.Task {
+		const { program, mode } = task.definition;
+		const folder = typeof task.scope === 'object' ? task.scope.uri.fsPath : vscode.workspace.workspaceFolders?.[0].uri.fsPath ?? '';
+		return buildTask({ program: program && path.resolve(folder, program), mode }, task.name, task.definition);
+	}
+}
+
+/** Stops the last run of a task that is about to start again. */
+function stop(task: vscode.Task): void {
+	for (const execution of vscode.tasks.taskExecutions) {
+		if (execution.task.source === task.source && execution.task.name === task.name) {
+			execution.terminate();
+		}
+	}
+}
+
+/** Saves and builds. Gives the program if that worked, and shows the errors if it didn't. */
+export async function build(request: BuildRequest = {}): Promise<Program | undefined> {
+	const program = request.program ?? await findProgram();
+	if (!program) {
+		vscode.window.showErrorMessage('There is no Pascal program to build. Open one, or a folder with a project.');
+		return undefined;
+	}
+	await vscode.workspace.saveAll(false);
+	const { result, errorsInCode } = await new Promise<{ result?: Program; errorsInCode?: boolean }>((resolve, reject) => {
+		const task = buildTask({ ...request, program, ended: (result, errorsInCode) => resolve({ result, errorsInCode }) }, 'Build');
+		// What to show depends on the outcome, see below
+		task.presentationOptions = { ...task.presentationOptions, reveal: vscode.TaskRevealKind.Never };
+		stop(task);
+		vscode.tasks.executeTask(task).then(undefined, reject);
+	});
+	if (!result) {
+		await vscode.commands.executeCommand(errorsInCode ? 'workbench.actions.view.problems' : 'workbench.action.terminal.focus');
+	}
+	return result;
+}
+
+export interface RunOptions {
+	readonly args?: string[];
+	readonly cwd?: string;
+	readonly env?: Record<string, string>;
+}
+
+export async function run(program: Program, options: RunOptions = {}): Promise<void> {
+	const task = new vscode.Task({ type: 'parm-run' }, vscode.TaskScope.Workspace, path.basename(program.output), 'Run',
+		new vscode.ProcessExecution(program.output, options.args ?? [], { cwd: options.cwd ?? path.dirname(program.output), env: options.env }));
+	task.presentationOptions = { reveal: vscode.TaskRevealKind.Always, focus: true, clear: true, panel: vscode.TaskPanelKind.Dedicated, showReuseMessage: false, echo: false };
+	stop(task);
+	await vscode.tasks.executeTask(task);
+}

@@ -1,0 +1,269 @@
+{
+	"name": "parm",
+	"displayName": "Pascal Build, Debug and Completion",
+	"description": "Builds, runs and debugs Pascal programs with PARM, and completes code.",
+	"version": "1.0.0",
+	"publisher": "parm",
+	"license": "MIT",
+	"engines": {
+		"vscode": "*"
+	},
+	"categories": [
+		"Programming Languages",
+		"Debuggers"
+	],
+	"capabilities": {
+		"virtualWorkspaces": false,
+		"untrustedWorkspaces": {
+			"supported": false,
+			"description": "Building and running a program needs a folder you trust."
+		}
+	},
+	"main": "./out/extension",
+	"activationEvents": [
+		"onLanguage:pascal",
+		"workspaceContains:*.{lpi,lpr,dpr}",
+		"onDebugResolve:parm",
+		"onDebugDynamicConfigurations:parm",
+		"onTaskType:parm"
+	],
+	"contributes": {
+		"commands": [
+			{
+				"command": "parm.run",
+				"title": "Run",
+				"category": "Pascal",
+				"icon": "$(play)"
+			},
+			{
+				"command": "parm.debug",
+				"title": "Debug",
+				"category": "Pascal",
+				"icon": "$(debug-alt)"
+			},
+			{
+				"command": "parm.build",
+				"title": "Build",
+				"category": "Pascal",
+				"icon": "$(tools)"
+			},
+			{
+				"command": "parm.rebuild",
+				"title": "Rebuild Everything",
+				"category": "Pascal"
+			},
+			{
+				"command": "parm.selectMode",
+				"title": "Choose Debug or Release",
+				"category": "Pascal"
+			},
+			{
+				"command": "parm.selectProgram",
+				"title": "Choose the Program to Build",
+				"category": "Pascal"
+			},
+			{
+				"command": "parm.showCompiler",
+				"title": "Show the Compiler in Use",
+				"category": "Pascal"
+			},
+			{
+				"command": "parm.restartLanguageServer",
+				"title": "Restart Code Completion",
+				"category": "Pascal"
+			}
+		],
+		"menus": {
+			"editor/title/run": [
+				{
+					"command": "parm.run",
+					"when": "resourceLangId == pascal || resourceExtname == .lpi",
+					"group": "navigation@1"
+				},
+				{
+					"command": "parm.debug",
+					"when": "resourceLangId == pascal || resourceExtname == .lpi",
+					"group": "navigation@2"
+				}
+			]
+		},
+		"configuration": {
+			"title": "Pascal",
+			"properties": {
+				"parm.path": {
+					"type": "string",
+					"default": "",
+					"scope": "machine",
+					"markdownDescription": "The folder that PARM is installed in. If this is empty, VS-Pascal looks at `$PARM_HOME`, then in `~/.parm` and `/usr/local/parm`, and then for `fpc` on the path."
+				},
+				"parm.mode": {
+					"type": "string",
+					"enum": [
+						"debug",
+						"release"
+					],
+					"enumDescriptions": [
+						"Checks and debug information, no optimisation",
+						"Optimised, without checks"
+					],
+					"default": "debug",
+					"scope": "resource",
+					"description": "How programs are built. Debugging always uses a debug build."
+				},
+				"parm.program": {
+					"type": "string",
+					"default": "",
+					"scope": "resource",
+					"description": "The project (.lpi) or program file to build, relative to the folder. If this is empty, it's the program in the active editor, or the project that the active unit is in."
+				},
+				"parm.compilerOptions": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					},
+					"default": [],
+					"scope": "resource",
+					"description": "More options for the compiler, one for each item, such as -dMYDEFINE."
+				},
+				"parm.lazbuild": {
+					"type": "string",
+					"default": "",
+					"scope": "machine",
+					"description": "Lazarus's lazbuild program, for projects that use Lazarus packages. If this is empty, VS-Pascal looks for it."
+				},
+				"parm.lldbDap": {
+					"type": "string",
+					"default": "",
+					"scope": "machine",
+					"description": "The lldb-dap program, which does the debugging. If this is empty, VS-Pascal looks for it. On a Mac it comes with Xcode's command line tools."
+				},
+				"parm.languageServer.path": {
+					"type": "string",
+					"default": "",
+					"scope": "machine",
+					"description": "Another Pascal Language Server (pasls) to use for code completion, in place of the one in VS-Pascal."
+				},
+				"parm.languageServer.sources": {
+					"type": "string",
+					"default": "",
+					"scope": "machine",
+					"description": "The folder with the compiler's library sources (rtl and packages), for completion. If this is empty, it's the one that comes with PARM."
+				}
+			}
+		},
+		"taskDefinitions": [
+			{
+				"type": "parm",
+				"properties": {
+					"program": {
+						"type": "string",
+						"description": "The project (.lpi) or program file to build. If this is left out, it's the current one."
+					},
+					"mode": {
+						"type": "string",
+						"enum": [
+							"debug",
+							"release"
+						],
+						"description": "If this is left out, it's the mode in the status bar."
+					}
+				}
+			}
+		],
+		"problemPatterns": [
+			{
+				"name": "parm",
+				"regexp": "^(.+?)\\((\\d+)(?:,(\\d+))?\\) (Fatal|Error|Warning|Note|Hint): (?:\\(\\d+\\) )?(?!There were \\d+ errors)(.*)$",
+				"file": 1,
+				"line": 2,
+				"column": 3,
+				"severity": 4,
+				"message": 5
+			}
+		],
+		"problemMatchers": [
+			{
+				"name": "parm",
+				"label": "Free Pascal and PARM messages",
+				"owner": "parm",
+				"source": "pascal",
+				"fileLocation": [
+					"autoDetect",
+					"${workspaceFolder}"
+				],
+				"pattern": "$parm"
+			}
+		],
+		"breakpoints": [
+			{
+				"language": "pascal"
+			}
+		],
+		"debuggers": [
+			{
+				"type": "parm",
+				"label": "Pascal",
+				"languages": [
+					"pascal"
+				],
+				"configurationAttributes": {
+					"launch": {
+						"properties": {
+							"program": {
+								"type": "string",
+								"description": "The project (.lpi) or program file to build and debug. If this is left out, it's the current one."
+							},
+							"args": {
+								"type": "array",
+								"items": {
+									"type": "string"
+								},
+								"default": [],
+								"description": "Arguments for the program."
+							},
+							"cwd": {
+								"type": "string",
+								"description": "The folder to start the program in. If this is left out, it's the folder of the program."
+							},
+							"env": {
+								"type": "object",
+								"additionalProperties": {
+									"type": "string"
+								},
+								"default": {},
+								"description": "Environment variables for the program."
+							},
+							"stopOnEntry": {
+								"type": "boolean",
+								"default": false,
+								"description": "Stop before the program starts."
+							}
+						}
+					}
+				},
+				"configurationSnippets": [
+					{
+						"label": "Pascal: Debug",
+						"description": "Build and debug the current program",
+						"body": {
+							"type": "parm",
+							"request": "launch",
+							"name": "Debug",
+							"args": []
+						}
+					}
+				]
+			}
+		]
+	},
+	"scripts": {
+		"compile": "gulp compile-extension:parm",
+		"watch": "gulp watch-extension:parm"
+	},
+	"dependencies": {
+		"vscode-languageclient": "^11.0.0"
+	},
+	"devDependencies": {
+		"@types/node": "24.x"
+	}
+}

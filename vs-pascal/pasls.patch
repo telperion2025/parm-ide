@@ -1,0 +1,28 @@
+diff --git a/server/uinitialize.pas b/server/uinitialize.pas
+index 23fbf7b..2977634 100644
+--- a/server/uinitialize.pas
++++ b/server/uinitialize.pas
+@@ -802,7 +802,9 @@ begin
+         Writer.Key('completionProvider');
+         Writer.Dict;
+           Writer.Key('triggerCharacters');
+-          Writer.Null;
++          Writer.List;
++            Writer.Str('.');
++          Writer.ListEnd;
+ 
+           Writer.Key('allCommitCharacters');
+           Writer.Null;
+diff --git a/server/utextdocument.pas b/server/utextdocument.pas
+index 99f0b17..18df516 100644
+--- a/server/utextdocument.pas
++++ b/server/utextdocument.pas
+@@ -223,7 +223,7 @@ begin
+     hint only interface word, without this check code completion returns
+     only "Line ..." errors when CodeToolBoss.GatherIdentifiers() is called }
+   CodeTreeNode := CodeTool.FindInterfaceNode;
+-  if CodeTreeNode = nil then
++  if (CodeTreeNode = nil) and (CodeTool.Tree.Root.Desc = ctnUnit) then
+   begin
+     Rec.Text         := 'interface';
+     Rec.Identifier.a := 0;

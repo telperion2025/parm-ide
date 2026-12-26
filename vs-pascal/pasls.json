@@ -1,0 +1,10 @@
+{
+	"server": {
+		"repository": "https://github.com/castle-engine/pascal-language-server",
+		"commit": "81eae69964436594d4bf42137fdba52199765fef"
+	},
+	"lazarus": {
+		"repository": "https://gitlab.com/freepascal.org/lazarus/lazarus.git",
+		"commit": "62c14a4d18c81f222127d42ce9b89b922c63fcbf"
+	}
+}

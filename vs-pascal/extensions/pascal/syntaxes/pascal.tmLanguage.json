@@ -4,6 +4,29 @@
 	"scopeName": "source.pascal",
 	"patterns": [
 		{
+			"comment": "The last end of a unit has no begin, unlike that of a program",
+			"begin": "(?i)^\\s*(unit)\\s+([\\w.]+)",
+			"beginCaptures": {
+				"1": {
+					"name": "keyword.other.pascal"
+				},
+				"2": {
+					"name": "entity.name.section.pascal"
+				}
+			},
+			"end": "(?i)(?<![&.\\w])(end)(?=\\s*\\.(?:\\s|$))",
+			"endCaptures": {
+				"1": {
+					"name": "keyword.control.file-end.pascal"
+				}
+			},
+			"patterns": [
+				{
+					"include": "#code"
+				}
+			]
+		},
+		{
 			"include": "#code"
 		}
 	],
