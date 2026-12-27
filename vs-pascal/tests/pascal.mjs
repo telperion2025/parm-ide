@@ -126,6 +126,8 @@ async function session(paths, profile, test, settings = {}) {
 		const goTo = async line => {
 			await page.keyboard.press('Control+G');
 			await page.keyboard.type(String(line));
+			await page.locator('.quick-input-widget').getByText(new RegExp(`go to line ${parseInt(line)}\\b`, 'i')).first().waitFor();
+			await page.waitForTimeout(300);
 			await page.keyboard.press('Enter');
 			await page.locator('.quick-input-widget').waitFor({ state: 'hidden' });
 		};
@@ -138,7 +140,8 @@ async function session(paths, profile, test, settings = {}) {
 
 /** Runs a program with a debugger that doesn't work. */
 async function withoutDebugger(folder, what, script, reason) {
-	const name = `debugger-${what.split(' ')[0].replace(/\W/g, '')}`;
+	// Short, because macOS allows only 104 characters for the path of the app's socket in this folder
+	const name = what.split(' ')[0].replace(/\W/g, '');
 	const file = path.join(temp, `${name}.sh`);
 	fs.writeFileSync(file, script, { mode: 0o755 });
 	await session([folder, path.join(folder, 'first.pas')], name, async ({ run, page, check, terminal }) => {

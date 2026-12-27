@@ -438,7 +438,7 @@ export class PascalDebugAdapter {
 		}
 		if (message.event === 'process' && this.terminal && message.body.systemProcessId) {
 			// For Ctrl+C in the terminal
-			fs.writeFileSync(`${this.terminal}.pid`, String(message.body.systemProcessId));
+			fs.writeFile(`${this.terminal}.pid`, String(message.body.systemProcessId), () => { /* The terminal may be closed already */ });
 		}
 		if (message.event === 'exited') {
 			this.closeTerminal();
