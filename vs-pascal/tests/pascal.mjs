@@ -297,7 +297,7 @@ end.
 	const fresh = path.join(temp, 'fresh');
 	fs.mkdirSync(fresh);
 	fs.writeFileSync(path.join(fresh, 'first.pas'), "program First;\nbegin\n  WriteLn('first ', 6 * 7);\nend.\n");
-	const trusting = key => session([fresh, path.join(fresh, 'first.pas')], `trust-${key ? 'key' : 'button'}`, async ({ page, check, terminal }) => {
+	const trusting = key => session([fresh, path.join(fresh, 'first.pas')], key ? 'key' : 'button', async ({ page, check, terminal }) => {
 		await page.locator('.statusbar').getByText('Restricted Mode').waitFor();
 		await page.locator('.statusbar').getByText(/^\s*Debug\s*$/).first().waitFor();
 		await check(`in a new folder, ${key ? 'Ctrl+F5' : 'the Run button'} asks for trust and then runs`, async () => {
