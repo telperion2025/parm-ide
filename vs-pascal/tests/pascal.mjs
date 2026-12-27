@@ -136,6 +136,28 @@ async function session(paths, profile, test, settings = {}) {
 	}
 }
 
+/** Runs a program with a debugger that doesn't work. */
+async function withoutDebugger(folder, what, script, reason) {
+	const name = `debugger-${what.split(' ')[0].replace(/\W/g, '')}`;
+	const file = path.join(temp, `${name}.sh`);
+	fs.writeFileSync(file, script, { mode: 0o755 });
+	await session([folder, path.join(folder, 'first.pas')], name, async ({ run, page, check, terminal }) => {
+		// The question is a native dialog, so answer it in place of the user
+		await run.evaluate(({ dialog }) => {
+			dialog.showMessageBox = async (...args) => { (globalThis.asked ??= []).push(args.at(-1)); return { response: args.at(-1).buttons.findIndex(button => /Run Without/.test(button)), checkboxChecked: false }; };
+		});
+		await page.locator('.statusbar').getByText(/^\s*Debug\s*$/).first().waitFor();
+		await check(`if the debugger ${what}, the program can run without it`, async () => {
+			await page.locator('.monaco-editor .view-lines').first().click();
+			await page.keyboard.press('F5');
+			await terminal('first 42');
+			const asked = await run.evaluate(() => globalThis.asked);
+			assert.equal(asked.length, 1, 'only one question is asked');
+			assert.match(asked[0].detail, reason);
+		});
+	}, { 'parm.lldbDap': file });
+}
+
 try {
 	await session([folder], 'project', async ({ page, key, shoot, check, command, open, goTo, terminal }) => {
 		await open('zoo.lpr');
@@ -273,22 +295,21 @@ end.
 		});
 	}, { 'security.workspace.trust.enabled': true });
 	if (process.platform !== 'win32') {
-		const crashing = path.join(temp, 'crashing-debugger');
-		fs.writeFileSync(crashing, '#!/bin/sh\nread line\nkill -ILL $$\n', { mode: 0o755 });
-		await session([fresh, path.join(fresh, 'first.pas')], 'crash', async ({ run, page, check, terminal }) => {
-			// The question is a native dialog, so answer it in place of the user
-			await run.evaluate(({ dialog }) => {
-				dialog.showMessageBox = async (...args) => { globalThis.asked = args.at(-1); return { response: args.at(-1).buttons.findIndex(button => /Run Without/.test(button)), checkboxChecked: false }; };
-			});
-			await page.locator('.statusbar').getByText(/^\s*Debug\s*$/).first().waitFor();
-			await check('if the debugger crashes, the program can run without it', async () => {
-				await page.locator('.monaco-editor .view-lines').first().click();
-				await page.keyboard.press('F5');
-				await terminal('first 42');
-				const { message, detail } = await run.evaluate(() => globalThis.asked);
-				assert.match(`${message} ${detail}`, /debugger crashed \(SIGILL\)/);
-			});
-		}, { 'parm.lldbDap': crashing });
+		const crashing = '#!/bin/sh\nread line\nkill -ILL $$\n';
+		// Answers every request but 'launch'
+		const failing = `#!${process.execPath}
+let text = '';
+process.stdin.on('data', data => {
+	text += data;
+	for (let end; (end = text.indexOf('}Content-Length') + 1 || (text.endsWith('}') && text.length)); text = text.slice(end)) {
+		const { seq, command } = JSON.parse(text.slice(text.indexOf('{'), end));
+		const answer = JSON.stringify({ seq, type: 'response', request_seq: seq, command, success: command !== 'launch', message: 'Timed out', body: {} });
+		process.stdout.write('Content-Length: ' + answer.length + '\\r\\n\\r\\n' + answer);
+	}
+});
+`;
+		await withoutDebugger(fresh, 'crashes', crashing, /debugger crashed \(SIGILL\)/);
+		await withoutDebugger(fresh, 'can\'t start the program', failing, /couldn't start the program: Timed out/);
 	}
 	await trusting(true);
 	await trusting(false);

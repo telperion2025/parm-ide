@@ -38,6 +38,9 @@ interface Group {
 	readonly low?: number;
 }
 
+/** The error isn't for the editor to show, because this class tells it itself. */
+const hasEnded: Message = { seq: 0, type: 'response', success: false, message: 'The debugger has ended', body: { error: { id: 1, format: 'The debugger has ended', showUser: false } } };
+
 const stringTypes = /^(ANSISTRING|UTF8STRING|RAWBYTESTRING|UNICODESTRING|WIDESTRING)$/;
 const zero = /^0x0+$/;
 /** The program calls this for every `raise`. */
@@ -63,7 +66,7 @@ export class PascalDebugAdapter {
 
 	/**
 	 * @param send gives a message to the editor
-	 * @param failed gets the reason when the debugger crashes or doesn't start
+	 * @param failed gets the reason when the debugger crashes, or it or the program doesn't start
 	 */
 	constructor(debuggerPath: string, private readonly send: (message: any) => void, private readonly failed: (reason: string) => void) {
 		// Ubuntu sets DEBUGINFOD_URLS, and then the debugger looks on the internet for every system library before it starts
@@ -103,6 +106,16 @@ export class PascalDebugAdapter {
 					answer.body.exceptionBreakpointFilters = [{ filter: 'raise', label: 'Pascal Exceptions', description: 'Stop when the program raises an exception', default: true }];
 				}
 				return answer;
+			}
+			case 'launch': {
+				const answer = await this.ask(command, args);
+				if (answer.success || this.ended) {
+					return answer;
+				}
+				this.process.kill();
+				const text = answer.body?.error?.format ?? answer.message ?? 'it gave no reason';
+				this.end(`The debugger couldn't start the program: ${text}`);
+				return hasEnded;
 			}
 			case 'setExceptionBreakpoints': {
 				this.stopOnRaise = [...args.filters ?? [], ...(args.filterOptions ?? []).map((option: any) => option.filterId)].includes('raise');
@@ -320,7 +333,7 @@ export class PascalDebugAdapter {
 
 	private ask(command: string, args: unknown): Promise<Message> {
 		if (this.ended) {
-			return Promise.resolve({ seq: 0, type: 'response', success: false, message: 'The debugger has ended' });
+			return Promise.resolve(hasEnded);
 		}
 		const seq = this.nextSeq++;
 		return new Promise(resolve => {
@@ -387,8 +400,7 @@ export class PascalDebugAdapter {
 			this.output(`${reason}\n`);
 		}
 		for (const resolve of this.waiting.values()) {
-			// The error isn't for the editor to show, because this class tells it itself
-			resolve({ seq: 0, type: 'response', success: false, message: 'The debugger has ended', body: { error: { id: 1, format: 'The debugger has ended', showUser: false } } });
+			resolve(hasEnded);
 		}
 		this.waiting.clear();
 		this.send({ seq: 0, type: 'event', event: 'terminated' });
