@@ -1,0 +1,115 @@
+/* The Lisa theme: what a colour theme can't say. Every rule is only for that theme. */
+
+@font-face { font-family: "Pascal Office"; src: url("./pascal-office.ttf"); }
+@font-face { font-family: "Pascal Office"; font-weight: bold; src: url("./pascal-office-bold.ttf"); }
+@font-face { font-family: "Pascal Workshop"; src: url("./pascal-workshop.ttf"); }
+@font-face { font-family: "Pascal Workshop"; font-weight: bold; src: url("./pascal-workshop-bold.ttf"); }
+
+/* The id is of nothing: it makes these rules count for more than those of the app */
+.monaco-workbench:is([class*="lisa-color-theme"], #lisa) {
+	--lisa-font: "Pascal Office", system-ui, -apple-system, sans-serif;
+	/* The desktop: every other pixel is black */
+	--lisa-desktop: repeating-conic-gradient(#000 0 25%, #fff 0 50%) 0 0 / 2px 2px;
+	/* The scroll bars: one pixel in four */
+	--lisa-gray: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='2' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1H0zM2 1h1v1H2z'/%3E%3C/svg%3E") 0 0 / 4px 2px;
+	/* The lines at both ends of the title of an active window, which get closer to it */
+	--lisa-stripes: #000 0 1px, #fff 0 3px, #000 0 4px, #fff 0 6px, #000 0 7px, #fff 0 9px, #000 0 11px, #fff 0 13px, #000 0 15px, #fff 0 16px, #000 0 19px, #fff 0 20px, #000 0 24px;
+	--lisa-title: linear-gradient(to right, var(--lisa-stripes)) left / 24px 100% no-repeat, linear-gradient(to left, var(--lisa-stripes)) right / 24px 100% no-repeat, linear-gradient(#000, #000) center / calc(100% - 48px) 100% no-repeat;
+
+	--vscode-cornerRadius-xSmall: 0px;
+	--vscode-cornerRadius-small: 0px;
+	--vscode-cornerRadius-medium: 0px;
+	--vscode-cornerRadius-large: 0px;
+	--vscode-cornerRadius-xLarge: 0px;
+	--modern-ui-floating-card-border-color: #000;
+	--modern-ui-editor-border-color: #000;
+	--vscode-shadow-sm: none;
+	--vscode-shadow-md: 2px 2px 0 #000;
+	--vscode-shadow-lg: 2px 2px 0 #000;
+	--vscode-shadow-xl: 2px 2px 0 #000;
+	font-family: var(--lisa-font) !important;
+
+	/* Lettering. The fonts are drawn in pixels, for one size. */
+	:is(.part, .quick-input-widget, .context-view, .notifications-toasts, .notifications-center, .monaco-dialog-box, .monaco-hover, .debug-toolbar, .monaco-menu, .suggest-widget) :not(.codicon, .codicon *, .view-lines *, .margin *, .xterm *, .view-line *, .monaco-editor .inputarea) {
+		font-family: var(--lisa-font);
+		font-size: 13px !important;
+		letter-spacing: 0 !important;
+	}
+	:is(.monaco-editor .suggest-widget, .repl) :not(.codicon) { font-family: "Pascal Workshop", monospace; }
+	:is(.menubar-menu-title, .part.titlebar .window-title, .pane-header .title, .monaco-button, .part.panel .action-label:not(.codicon)) { font-weight: bold !important; }
+
+	/* The desktop and the windows on it */
+	&.floating-panels,
+	&.floating-panels > .monaco-grid-view { background: var(--lisa-desktop) !important; }
+	.editor-group-container.empty,
+	.part.editor > .content .editor-group-container.empty > .editor-group-watermark { background: var(--lisa-desktop); }
+	.editor-group-watermark .shortcuts { background: #fff; border: 1px solid #000; padding: 12px; }
+	.editor-group-watermark .letterpress { display: none; }
+
+	/* Title bars */
+	.part.sidebar > .title { border-bottom: 1px solid #000; box-sizing: border-box; padding: 0; }
+	.part.sidebar > .title > .title-label { flex: 1 0 auto; max-width: 100%; padding: 0; height: 100%; justify-content: center; }
+	.part.sidebar > .title > .title-label h2 {
+		background: var(--lisa-title);
+		color: #fff !important;
+		font-weight: bold !important;
+		line-height: 32px !important;
+		padding: 0 30px;
+		text-transform: none;
+	}
+
+	/* Of the tabs of an editor, only the open one is a title */
+	.part.editor .tabs-container > .tab { border-right: 1px solid #000 !important; }
+	.part.editor .tabs-container > .tab > :is(.tab-connected-edge, .tab-divider, .tab-border-top-container, .tab-border-bottom-container),
+	.part.editor .tabs-container > .tab > .tab-fill::before,
+	.part.editor .tabs-container > .tab > .tab-fill::after,
+	.part.editor .tabs-container > .tab .monaco-file-icon,
+	.part.editor .tabs-container > .tab .monaco-icon-label::before { display: none !important; }
+	.part.editor .tabs-container > .tab { padding: 0 52px 0 28px !important; }
+	.part.editor .editor-group-container.active .tabs-container > .tab.active > .tab-fill {
+		background: var(--lisa-title) !important;
+		border-radius: 0 !important;
+		inset: 0 !important;
+	}
+	.part.editor .editor-group-container.active .tabs-container > .tab.active :is(.label-name, .action-label, .monaco-decorations-style) { color: #fff !important; }
+	.part.editor .editor-group-container.active .tabs-container > .tab.active .tab-actions { background: #000; }
+	.part.editor .tabs-container > .tab .tab-actions { position: absolute; right: 26px !important; width: 22px; margin: 0 !important; }
+	.part.editor .tabs-container > .tab.active .label-name { font-weight: bold !important; }
+	.part.editor .title.tabs { border-bottom: 1px solid #000; box-sizing: border-box; }
+
+	/* The same for the tabs of the panel and the bar on the right */
+	.part:is(.panel, .auxiliarybar) > .title { border-bottom: 1px solid #000 !important; }
+	.part:is(.panel, .auxiliarybar) > .title .composite-bar .action-item > :is(.active-item-indicator, .tab-divider) { display: none !important; }
+	.part:is(.panel, .auxiliarybar) > .title .composite-bar .action-item { border-radius: 0 !important; background: none !important; }
+	.part:is(.panel, .auxiliarybar) > .title .composite-bar .action-item.checked { background: #000 !important; }
+	.part:is(.panel, .auxiliarybar) > .title .composite-bar .action-item.checked .action-label { color: #fff !important; font-weight: bold !important; }
+	.part:is(.panel, .auxiliarybar) > .title .composite-bar .action-item.checked .badge-content { background: #fff !important; color: #000 !important; }
+
+	/* Scroll bars */
+	.monaco-scrollable-element > .scrollbar:not(.invisible) { background: var(--lisa-gray), #fff; }
+	.monaco-scrollable-element > .scrollbar.vertical:not(.invisible) { border-left: 1px solid #000; }
+	.monaco-scrollable-element > .scrollbar.horizontal:not(.invisible) { border-top: 1px solid #000; }
+	.monaco-scrollable-element > .scrollbar > .slider { background: #fff !important; box-sizing: border-box; border: 1px solid #000; border-radius: 0 !important; }
+
+	/* Tools, as in LisaDraw: a column of squares, and the chosen one is black */
+	.part.activitybar .action-item :is(.active-item-indicator, .tab-divider) { display: none !important; }
+	.part.activitybar .action-item { border-bottom: 1px solid #000; box-sizing: border-box; width: 100%; }
+	.part.activitybar > .content > :last-child .action-item { border-bottom: none; border-top: 1px solid #000; }
+	.part.activitybar .action-item.checked { background: #000; }
+	.part.activitybar .action-item.checked .action-label { color: #fff !important; }
+
+	/* No grey icons, and no round corners */
+	.monaco-icon-label.file-icon::before { color: inherit !important; opacity: 1 !important; }
+	.part:is(.sidebar, .auxiliarybar, .panel, .activitybar, .editor),
+	.part.editor > .content,
+	.part > .content,
+	.part:is(.sidebar, .auxiliarybar, .panel, .chat)::before,
+	.part:is(.sidebar, .auxiliarybar, .panel, .chat)::after,
+	:is(.monaco-keybinding-key, .monaco-inputbox, .monaco-list-row, .monaco-count-badge, .badge-content, .menubar-menu-title, .menubar-menu-button, .debug-toolbar, .quick-input-widget, .notification-toast) { border-radius: 0 !important; }
+
+	.monaco-count-badge, .debug-pane .line-number { opacity: 1 !important; }
+
+	/* Buttons are the only round things */
+	.monaco-button { border: 1px solid #000 !important; border-radius: 6px !important; }
+	.monaco-dialog-box .monaco-button:not(.secondary) { border-width: 2px !important; }
+}

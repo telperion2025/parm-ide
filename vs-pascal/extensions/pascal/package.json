@@ -83,6 +83,14 @@
 				}
 			}
 		],
+		"themes": [
+			{
+				"id": "Lisa",
+				"label": "Lisa",
+				"uiTheme": "vs",
+				"path": "./themes/lisa-color-theme.json"
+			}
+		],
 		"snippets": [
 			{
 				"language": "pascal",

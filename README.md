@@ -45,6 +45,7 @@ The paths in it are relative to that folder. `source` holds `rtl` and `packages`
 
 F5 debugs, Ctrl+F5 runs, and Cmd+Shift+B (Ctrl+Shift+B on Linux) builds. That is the program in the active editor, or the Lazarus project (`.lpi`) or program that the active unit belongs to. Compiled units go to `lib/`, apart for debug and release.
 
+- It looks like the Apple Lisa, with lettering drawn for it in the Lisa's style (`vs-pascal/lisa`). That's a theme called Lisa, and VS Code's own themes are still there: Preferences > Theme > Color Theme.
 - A new folder opens in Restricted Mode, as in VS Code. Building or running asks to trust it.
 - From a project it takes the main file, output, search folders, language mode and custom options of its first build mode.
 - A project that uses Lazarus packages is built by Lazarus's `lazbuild` with Lazarus's own compiler, not PARM: building those packages with PARM would replace the ones that Lazarus needs. That includes projects with forms.

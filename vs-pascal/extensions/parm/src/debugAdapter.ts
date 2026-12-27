@@ -69,6 +69,8 @@ export class PascalDebugAdapter {
 	private stopOnRaise = false;
 	private raiseBreakpoint: number | undefined;
 	private ended = false;
+	/** From here on the program runs, so there is nothing left to offer if the debugger fails. */
+	private launched = false;
 	/** The file with the name of the program's terminal, if this class opened it. */
 	private terminal: string | undefined;
 	private terminalFailed: string | undefined;
@@ -128,6 +130,7 @@ export class PascalDebugAdapter {
 					return hasEnded;
 				}
 				if (answer.success) {
+					this.launched = true;
 					return answer;
 				}
 				this.process.kill();
@@ -472,7 +475,7 @@ export class PascalDebugAdapter {
 		}
 		this.waiting.clear();
 		this.send({ seq: 0, type: 'event', event: 'terminated' });
-		if (reason) {
+		if (reason && !this.launched) {
 			this.failed(reason);
 		}
 	}

@@ -318,8 +318,13 @@
 					"match": "(?i)(?<![&.\\w])(?:private|protected|public|published|strict|automated|virtual|dynamic|abstract|override|overload|reintroduce|inline|static|final|sealed|cdecl|stdcall|safecall|register|pascal|popstack|mwpascal|varargs|assembler|external|forward|export|exports|platform|deprecated|experimental|unimplemented|nostackframe|interrupt|default|stored|nodefault|packed|bitpacked|generic|specialize|message|helper|cvar|public|weakexternal|noreturn|iocheck)\\b"
 				},
 				{
+					"comment": "Only reserved in front of what they introduce, because many programs have their own Name or Index, and Write is a procedure",
 					"name": "keyword.other.pascal",
-					"match": "(?i)(?<![&.\\w])(?:program|unit|library|package|uses|interface|implementation|initialization|finalization|const|type|var|threadvar|resourcestring|label|class|record|object|dispinterface|objcclass|objccategory|objcprotocol|array|set|file|property|read|write|index|name|implements|out|constref|inherited|absolute|requires|contains|reference|procedure|function|constructor|destructor|operator)\\b"
+					"match": "(?i)(?<![&.\\w])(?:read|write|index|name)(?=\\s+(?:['&$]|(?!(?:then|do|of|to|downto|else|and|or|xor|div|mod|shl|shr|in|is|as|until|end)\\b)\\w))"
+				},
+				{
+					"name": "keyword.other.pascal",
+					"match": "(?i)(?<![&.\\w])(?:program|unit|library|package|uses|interface|implementation|initialization|finalization|const|type|var|threadvar|resourcestring|label|class|record|object|dispinterface|objcclass|objccategory|objcprotocol|array|set|file|property|implements|out|constref|inherited|absolute|requires|contains|reference|procedure|function|constructor|destructor|operator)\\b"
 				}
 			]
 		},

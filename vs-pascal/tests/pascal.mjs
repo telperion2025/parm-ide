@@ -144,19 +144,17 @@ async function withoutDebugger(folder, what, script, reason) {
 	const name = what.split(' ')[0].replace(/\W/g, '');
 	const file = path.join(temp, `${name}.sh`);
 	fs.writeFileSync(file, script, { mode: 0o755 });
-	await session([folder, path.join(folder, 'first.pas')], name, async ({ run, page, check, terminal }) => {
-		// The question is a native dialog, so answer it in place of the user
-		await run.evaluate(({ dialog }) => {
-			dialog.showMessageBox = async (...args) => { (globalThis.asked ??= []).push(args.at(-1)); return { response: args.at(-1).buttons.findIndex(button => /Run Without/.test(button)), checkboxChecked: false }; };
-		});
+	await session([folder, path.join(folder, 'first.pas')], name, async ({ page, check, terminal }) => {
 		await page.locator('.statusbar').getByText(/^\s*Debug\s*$/).first().waitFor();
 		await check(`if the debugger ${what}, the program can run without it`, async () => {
 			await page.locator('.monaco-editor .view-lines').first().click();
 			await page.keyboard.press('F5');
+			const dialog = page.locator('.monaco-dialog-box');
+			await dialog.waitFor();
+			assert.match(await dialog.innerText(), reason);
+			await dialog.getByText('Run Without Debugging', { exact: true }).click();
 			await terminal('first 42');
-			const asked = await run.evaluate(() => globalThis.asked);
-			assert.equal(asked.length, 1, 'only one question is asked');
-			assert.match(asked[0].detail, reason);
+			assert.equal(await dialog.count(), 0, 'only one question is asked');
 		});
 	}, { 'parm.lldbDap': file });
 }

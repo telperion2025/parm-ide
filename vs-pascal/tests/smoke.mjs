@@ -77,7 +77,8 @@ fs.writeFileSync(path.join(folder, 'unit1.lfm'), "object Form1: TForm1\n  Left =
 fs.writeFileSync(path.join(folder, 'project1.lpi'), '<?xml version="1.0" encoding="UTF-8"?>\n<CONFIG/>\n');
 fs.writeFileSync(path.join(folder, 'script.py'), 'def f():\n    return 1\n');
 
-const run = await launch(app, temp, folder);
+// The Lisa theme has few colours, so look at Pascal's with another one first
+const run = await launch(app, temp, folder, { 'workbench.colorTheme': 'Dark 2026' });
 try {
 	const page = await run.firstWindow();
 	await page.waitForSelector('.monaco-workbench .statusbar', { timeout: 60000 });
@@ -129,6 +130,16 @@ try {
 	}
 	assert.match(about ?? '', /VS-Pascal[\s\S]*Code - OSS by Microsoft/, 'the About box credits VS Code');
 	console.log('ok: the About box says what it is built on');
+
+	// Without a chosen theme it's the Lisa one, which brings its own lettering for the code
+	const lettering = () => page.evaluate(() => getComputedStyle(document.querySelector('.monaco-editor .view-lines')).fontFamily);
+	assert.doesNotMatch(await lettering(), /Pascal Workshop/, 'another theme keeps the usual lettering');
+	const settings = path.join(temp, 'user', 'User', 'settings.json');
+	fs.writeFileSync(settings, JSON.stringify({ ...JSON.parse(fs.readFileSync(settings, 'utf8')), 'workbench.colorTheme': undefined }));
+	await page.waitForFunction(() => /lisa/.test(document.querySelector('.monaco-workbench').className)
+		&& /Pascal Workshop/.test(getComputedStyle(document.querySelector('.monaco-editor .view-lines')).fontFamily), undefined, { timeout: 20000 });
+	await shoot('lisa');
+	console.log('ok: the Lisa theme is the default, and brings its lettering');
 } finally {
 	await run.close();
 	fs.rmSync(temp, { recursive: true, force: true });
