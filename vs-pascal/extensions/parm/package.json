@@ -187,10 +187,7 @@
 				"label": "Free Pascal and PARM messages",
 				"owner": "parm",
 				"source": "pascal",
-				"fileLocation": [
-					"autoDetect",
-					"${workspaceFolder}"
-				],
+				"fileLocation": "absolute",
 				"pattern": "$parm"
 			}
 		],

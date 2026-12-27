@@ -71,6 +71,8 @@ export class PascalLanguage implements vscode.Disposable {
 
 /** The project in the folder, without asking which one. */
 async function findProgramQuietly(): Promise<string | undefined> {
-	const projects = await vscode.workspace.findFiles('*.lpi', undefined, 2);
-	return projects.length === 1 || vscode.workspace.getConfiguration('parm').get('program') ? findProgram(projects[0]) : undefined;
+	const folder = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+	// Not with findFiles: that goes through all the folders below, which takes long in a large one
+	const projects = folder ? (await fs.promises.readdir(folder)).filter(name => /\.lpi$/i.test(name)) : [];
+	return projects.length === 1 || vscode.workspace.getConfiguration('parm').get('program') ? findProgram(projects[0] ? vscode.Uri.file(path.join(folder!, projects[0])) : undefined) : undefined;
 }

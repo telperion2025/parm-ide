@@ -94,113 +94,166 @@ begin
 end.
 `);
 
-const run = await launch(app, temp, folder, { 'terminal.integrated.gpuAcceleration': 'off', 'terminal.integrated.tabs.enabled': false });
+/** Starts VS-Pascal on some files or folders, and gives the test what it needs to act like a user. */
+async function session(paths, profile, test) {
+	const run = await launch(app, path.join(temp, profile), paths, { 'terminal.integrated.gpuAcceleration': 'off', 'terminal.integrated.tabs.enabled': false });
+	try {
+		const page = await run.firstWindow();
+		page.setDefaultTimeout(12000);
+		await page.waitForSelector('.monaco-workbench .statusbar', { timeout: 60000 });
+		const key = app.mac ? 'Meta' : 'Control';
+		const shoot = async name => shots && page.screenshot({ path: path.join(shots, `${name}.png`) });
+		const check = async (name, action) => {
+			try {
+				await action();
+			} catch (error) {
+				await shoot('failed');
+				throw new Error(`failed: ${name}`, { cause: error });
+			}
+			console.log(`ok: ${name}`);
+		};
+		const command = async name => {
+			await page.keyboard.press('F1');
+			await page.keyboard.type(name);
+			await page.getByRole('option', { name }).first().click();
+		};
+		const open = async file => {
+			await page.keyboard.press(`${key}+P`);
+			await page.keyboard.type(file);
+			await page.getByRole('option', { name: file }).first().click();
+			await page.getByRole('tab', { name: file }).first().waitFor();
+		};
+		const goTo = async line => {
+			await page.keyboard.press('Control+G');
+			await page.keyboard.type(String(line));
+			await page.keyboard.press('Enter');
+			await page.locator('.quick-input-widget').waitFor({ state: 'hidden' });
+		};
+		const terminal = text => page.waitForFunction(text => [...document.querySelectorAll('.xterm-rows')].some(rows => rows.innerText.replaceAll('\u00a0', ' ').includes(text)), text);
+		await test({ run, page, key, shoot, check, command, open, goTo, terminal });
+	} finally {
+		await run.close();
+	}
+}
+
 try {
-	const page = await run.firstWindow();
-	page.setDefaultTimeout(12000);
-	await page.waitForSelector('.monaco-workbench .statusbar', { timeout: 60000 });
-	const key = app.mac ? 'Meta' : 'Control';
-	const shoot = async name => shots && page.screenshot({ path: path.join(shots, `${name}.png`) });
-	const check = async (name, action) => {
-		try {
-			await action();
-		} catch (error) {
-			await shoot('failed');
-			throw new Error(`failed: ${name}`, { cause: error });
-		}
-		console.log(`ok: ${name}`);
-	};
-	const command = async name => {
-		await page.keyboard.press('F1');
-		await page.keyboard.type(name);
-		await page.getByRole('option', { name }).first().click();
-	};
-	const open = async file => {
-		await page.keyboard.press(`${key}+P`);
-		await page.keyboard.type(file);
-		await page.getByRole('option', { name: file }).first().click();
-		await page.getByRole('tab', { name: file }).first().waitFor();
-	};
-	const goTo = async line => {
-		await page.keyboard.press('Control+G');
-		await page.keyboard.type(String(line));
-		await page.keyboard.press('Enter');
-		await page.locator('.quick-input-widget').waitFor({ state: 'hidden' });
-	};
-	const terminal = text => page.waitForFunction(text => [...document.querySelectorAll('.xterm-rows')].some(rows => rows.innerText.replaceAll('\u00a0', ' ').includes(text)), text);
-
-	await open('zoo.lpr');
-	await check('the status bar shows the compiler and the build mode', () => page.locator('.statusbar').getByText(/^\s*Debug\s*$/).first().waitFor());
-
-	await check('a project builds and runs with one key, and reads what is typed', async () => {
-		await page.keyboard.press('Control+F5');
-		await terminal('Tom ate 2 meals');
-		await terminal('Your name?');
-		await page.keyboard.type('ada\n');
-		await terminal('Hello, ADA!');
-		assert.ok(fs.existsSync(path.join(folder, 'bin', 'zoo')), 'the program is where the project says');
-		await shoot('run');
-	});
-
-	await check('a mistake is shown in the code', async () => {
-		await open('broken.pas');
-		await command('Pascal: Build');
-		await page.locator('.monaco-editor .squiggly-error').first().waitFor();
-		await page.locator('.markers-panel').getByText('Identifier not found "Missing"').first().waitFor();
-		await shoot('error');
-	});
-
-	await check('a breakpoint stops the program, and variables look like Pascal', async () => {
-		await open('animals.pas');
-		await goTo(30);
-		await page.keyboard.press('F9');
-		await page.keyboard.press('F5');
-		await page.locator('.debug-toolbar').waitFor();
-		await page.locator('.debug-call-stack').getByText('Feed').first().waitFor();
-		const locals = page.locator('.debug-variables .monaco-list-row', { hasText: 'Locals' });
-		await locals.waitFor();
-		await page.waitForTimeout(1000);
-		if (await locals.getAttribute('aria-expanded') !== 'true') {
-			await locals.click();
-		}
-		await page.locator('.debug-variables').getByText('\'fish\'').first().waitFor();
-		await page.locator('.debug-variables').getByText('Self').first().waitFor();
-		await shoot('debug');
-	});
-	await check('stepping works', async () => {
-		const line = () => page.locator('.debug-call-stack .monaco-list-row', { hasText: 'Feed' }).first().innerText();
-		assert.match(await line(), /30/);
-		await page.keyboard.press('F10');
-		await page.locator('.debug-call-stack .monaco-list-row', { hasText: /Feed[\s\S]*31/ }).first().waitFor();
-	});
-	await check('the program goes on, and ends', async () => {
-		await command('Remove All Breakpoints');
-		await page.keyboard.press('F5');
-		await terminal('Your name?');
-		await page.locator('.terminal-wrapper.active').click();
-		await page.keyboard.type('bob\n');
-		await terminal('Hello, BOB!');
-		await page.locator('.debug-toolbar').waitFor({ state: 'hidden' });
-	});
-
-	await check('code is completed', async () => {
+	await session([folder], 'project', async ({ page, key, shoot, check, command, open, goTo, terminal }) => {
 		await open('zoo.lpr');
-		await goTo(13);
-		await page.keyboard.press(`${key}+Enter`);
-		await page.keyboard.type('Cat.F');
-		await page.keyboard.press('Control+Space');
-		await page.locator('.suggest-widget').getByText('Feed').first().waitFor();
-		await shoot('completion');
-		await page.keyboard.press('Escape');
+		await check('the status bar shows the compiler and the build mode', () => page.locator('.statusbar').getByText(/^\s*Debug\s*$/).first().waitFor());
+
+		await check('a project builds and runs with one key, and reads what is typed', async () => {
+			await page.keyboard.press('Control+F5');
+			await terminal('Tom ate 2 meals');
+			await terminal('Your name?');
+			await page.keyboard.type('ada\n');
+			await terminal('Hello, ADA!');
+			assert.ok(fs.existsSync(path.join(folder, 'bin', 'zoo')), 'the program is where the project says');
+			await shoot('run');
+		});
+
+		await check('a mistake is shown in the code', async () => {
+			await open('broken.pas');
+			await command('Pascal: Build');
+			await page.locator('.monaco-editor .squiggly-error').first().waitFor();
+			await page.locator('.markers-panel').getByText('Identifier not found "Missing"').first().waitFor();
+			await shoot('error');
+		});
+
+		await check('a breakpoint stops the program, and variables look like Pascal', async () => {
+			await open('animals.pas');
+			await goTo(30);
+			await page.keyboard.press('F9');
+			await page.keyboard.press('F5');
+			await page.locator('.debug-toolbar').waitFor();
+			await page.locator('.debug-call-stack').getByText('Feed').first().waitFor();
+			const locals = page.locator('.debug-variables .monaco-list-row', { hasText: 'Locals' });
+			await locals.waitFor();
+			await page.waitForTimeout(1000);
+			if (await locals.getAttribute('aria-expanded') !== 'true') {
+				await locals.click();
+			}
+			await page.locator('.debug-variables').getByText('\'fish\'').first().waitFor();
+			await page.locator('.debug-variables').getByText('Self').first().waitFor();
+			await shoot('debug');
+		});
+		await check('stepping works', async () => {
+			const line = () => page.locator('.debug-call-stack .monaco-list-row', { hasText: 'Feed' }).first().innerText();
+			assert.match(await line(), /30/);
+			await page.keyboard.press('F10');
+			await page.locator('.debug-call-stack .monaco-list-row', { hasText: /Feed[\s\S]*31/ }).first().waitFor();
+		});
+		await check('the program goes on, and ends', async () => {
+			await command('Remove All Breakpoints');
+			await page.keyboard.press('F5');
+			await terminal('Your name?');
+			await page.locator('.terminal-wrapper.active').click();
+			await page.keyboard.type('bob\n');
+			await terminal('Hello, BOB!');
+			await page.locator('.debug-toolbar').waitFor({ state: 'hidden' });
+		});
+
+		await check('code is completed', async () => {
+			await open('zoo.lpr');
+			await goTo(13);
+			await page.keyboard.press(`${key}+Enter`);
+			await page.keyboard.type('Cat.F');
+			await page.keyboard.press('Control+Space');
+			await page.locator('.suggest-widget').getByText('Feed').first().waitFor();
+			await shoot('completion');
+			await page.keyboard.press('Escape');
+		});
+		await check('go to definition opens the unit', async () => {
+			await page.keyboard.press(`${key}+Z`);
+			await command('File: Revert File');
+			await goTo('13:8');
+			await page.keyboard.press('F12');
+			await page.getByRole('tab', { name: 'animals.pas', selected: true }).waitFor();
+		});
 	});
-	await check('go to definition opens the unit', async () => {
-		await page.keyboard.press(`${key}+Z`);
-		await command('File: Revert File');
-		await goTo('13:8');
-		await page.keyboard.press('F12');
-		await page.getByRole('tab', { name: 'animals.pas', selected: true }).waitFor();
+
+	const single = path.join(temp, 'single');
+	fs.mkdirSync(single);
+	fs.writeFileSync(path.join(single, 'hello.pas'), `program Hello;
+{$mode objfpc}{$H+}
+uses SysUtils, Classes;
+var
+  List: TStringList;
+begin
+  List := TStringList.Create;
+  List.Add('one');
+  WriteLn('here: ', FileExists('hello.pas'));
+  List.Free;
+end.
+`);
+	await session([path.join(single, 'hello.pas')], 'file', async ({ run, page, key, check, goTo, terminal }) => {
+		const editor = page.locator('.monaco-editor .view-lines').first();
+		await editor.getByText('Hello').first().waitFor();
+		await page.locator('.statusbar').getByText(/^\s*Debug\s*$/).first().waitFor();
+		await editor.click();
+		await check('a file runs without a folder open, in its own folder', async () => {
+			await page.keyboard.press('Control+F5');
+			await terminal('here: TRUE');
+		});
+		await check('code is completed there too', async () => {
+			await editor.click();
+			await goTo(8);
+			await page.keyboard.press(`${key}+Enter`);
+			await page.keyboard.type('List.Ad');
+			await page.keyboard.press('Control+Space');
+			await page.locator('.suggest-widget').getByText('AddStrings').first().waitFor();
+			await page.keyboard.press('Escape');
+		});
+		await check('a new file is saved, and then runs', async () => {
+			const file = path.join(single, 'fresh.pas');
+			await run.evaluate(({ dialog }, filePath) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath }); }, file);
+			await page.keyboard.press(`${key}+N`);
+			await page.getByRole('tab', { name: /Untitled/ }).waitFor();
+			await page.keyboard.insertText("begin\n  WriteLn('fresh ', 6 * 7);\nend.\n");
+			await page.keyboard.press('Control+F5');
+			await terminal('fresh 42');
+			assert.ok(fs.existsSync(file));
+		});
 	});
 } finally {
-	await run.close();
 	fs.rmSync(temp, { recursive: true, force: true });
 }

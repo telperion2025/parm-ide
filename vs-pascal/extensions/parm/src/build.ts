@@ -1,5 +1,6 @@
 import { type ChildProcess, spawn } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import * as vscode from 'vscode';
 import { compilerArguments, isProgram, type Mode, type Program, programsIn, readProgram, unitFolder } from './project';
@@ -22,6 +23,11 @@ function activeFile(): vscode.Uri | undefined {
 
 /** The project or program file to build, for a file or for whatever is open. Asks when it can't tell. */
 export async function findProgram(from = activeFile()): Promise<string | undefined> {
+	const document = vscode.window.activeTextEditor?.document;
+	if (!from && document?.isUntitled && document.languageId === 'pascal') {
+		// A new file. The compiler needs it on disk, so this asks where to save it.
+		from = await vscode.workspace.save(document.uri);
+	}
 	const folder = (from && vscode.workspace.getWorkspaceFolder(from) || vscode.workspace.workspaceFolders?.[0])?.uri.fsPath;
 	const chosen = vscode.workspace.getConfiguration('parm', from).get<string>('program', '');
 	if (chosen) {
@@ -237,8 +243,14 @@ export interface RunOptions {
 }
 
 export async function run(program: Program, options: RunOptions = {}): Promise<void> {
+	const args = options.args ?? [];
+	const cwd = options.cwd ?? path.dirname(program.output);
+	// Without an open folder, the editor starts terminals in the home folder only. So go from there to the program's folder.
+	const execution = vscode.workspace.workspaceFolders
+		? new vscode.ProcessExecution(program.output, args, { cwd, env: options.env })
+		: new vscode.ProcessExecution('/bin/sh', ['-c', 'cd "$0" && exec "$@"', cwd, program.output, ...args], { cwd: os.homedir(), env: options.env });
 	const task = new vscode.Task({ type: 'parm-run' }, vscode.TaskScope.Workspace, path.basename(program.output), 'Run',
-		new vscode.ProcessExecution(program.output, options.args ?? [], { cwd: options.cwd ?? path.dirname(program.output), env: options.env }));
+		execution);
 	task.presentationOptions = { reveal: vscode.TaskRevealKind.Always, focus: true, clear: true, panel: vscode.TaskPanelKind.Dedicated, showReuseMessage: false, echo: false };
 	stop(task);
 	await vscode.tasks.executeTask(task);
