@@ -213,6 +213,20 @@ try {
 			await terminal('Hello, BOB!');
 			await page.locator('.debug-toolbar').waitFor({ state: 'hidden' });
 		});
+		await check('a debugged program restarts, and stops when asked', async () => {
+			await open('animals.pas');
+			await goTo(30);
+			await page.keyboard.press('F9');
+			await page.keyboard.press('F5');
+			const stopped = page.locator('.debug-call-stack').getByText('Feed').first();
+			await stopped.waitFor();
+			await page.keyboard.press(`${key}+Shift+F5`);
+			await stopped.waitFor({ state: 'hidden' });
+			await stopped.waitFor();
+			await page.keyboard.press('Shift+F5');
+			await page.locator('.debug-toolbar').waitFor({ state: 'hidden' });
+			await command('Remove All Breakpoints');
+		});
 
 		await check('code is completed', async () => {
 			await open('zoo.lpr');

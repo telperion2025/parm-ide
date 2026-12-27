@@ -1,4 +1,7 @@
 import { type ChildProcess, spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { type Declaration, PascalNames, translateExpression } from './pascalNames';
 
 interface Message {
@@ -46,6 +49,9 @@ const zero = /^0x0+$/;
 /** The program calls this for every `raise`. */
 const raiseFunction = 'fpc_raiseexception';
 const maxElements = 1000;
+/** For the only request that this class makes to the editor. The debugger's own are numbered from 1. */
+const terminalRequest = 1_000_000_000;
+const terminalScript = path.join(__dirname, '..', 'terminal.sh');
 
 /**
  * Stands between the editor and lldb-dap, which does the work but knows nothing about Pascal.
@@ -63,6 +69,9 @@ export class PascalDebugAdapter {
 	private stopOnRaise = false;
 	private raiseBreakpoint: number | undefined;
 	private ended = false;
+	/** The file with the name of the program's terminal, if this class opened it. */
+	private terminal: string | undefined;
+	private terminalFailed: string | undefined;
 
 	/**
 	 * @param send gives a message to the editor
@@ -80,11 +89,16 @@ export class PascalDebugAdapter {
 
 	dispose(): void {
 		this.ended = true;
+		this.closeTerminal();
 		this.process.kill();
 	}
 
 	/** Takes a message from the editor. */
 	async handle(message: Message): Promise<void> {
+		if (message.type === 'response' && message.request_seq === terminalRequest) {
+			this.terminalFailed = message.success ? undefined : message.message ?? 'The terminal doesn\'t open';
+			return;
+		}
 		if (message.type !== 'request') {
 			// An answer to something the debugger asked, such as opening a terminal
 			this.write({ ...message, seq: this.nextSeq++ });
@@ -103,13 +117,17 @@ export class PascalDebugAdapter {
 			case 'initialize': {
 				const answer = await this.ask(command, args);
 				if (answer.body) {
+					onlyFullRestart(answer.body);
 					answer.body.exceptionBreakpointFilters = [{ filter: 'raise', label: 'Pascal Exceptions', description: 'Stop when the program raises an exception', default: true }];
 				}
 				return answer;
 			}
 			case 'launch': {
-				const answer = await this.ask(command, args);
-				if (answer.success || this.ended) {
+				const answer = await this.launch(args);
+				if (this.ended) {
+					return hasEnded;
+				}
+				if (answer.success) {
 					return answer;
 				}
 				this.process.kill();
@@ -162,6 +180,45 @@ export class PascalDebugAdapter {
 			case 'evaluate': return this.evaluate(args);
 			case 'setVariable': return this.setVariable(args);
 			default: return this.ask(command!, args);
+		}
+	}
+
+	private async launch(args: any): Promise<Message> {
+		if (process.platform !== 'darwin' || args.console !== 'integratedTerminal') {
+			return this.ask('launch', args);
+		}
+		// lldb-dap would start itself in the terminal, attach to that, and then turn it into the program. But macOS
+		// doesn't let any program attach to Apple's own. So let the debugger start the program, connected to the terminal.
+		const { runInTerminal, console, ...others } = args;
+		try {
+			const terminal = await this.openTerminal(args.cwd);
+			// '?' only shows the command if it fails, and '!' stops the launch then
+			const connect = ['input', 'output', 'error'].map(name => `?!settings set target.${name}-path ${terminal}`);
+			return await this.ask('launch', { ...others, preRunCommands: [...connect, ...args.preRunCommands ?? []] });
+		} catch (error) {
+			return { seq: 0, type: 'response', success: false, message: error.message };
+		}
+	}
+
+	/** Opens a terminal, and returns the name of its device. */
+	private async openTerminal(cwd: string): Promise<string> {
+		const file = path.join(await fs.promises.mkdtemp(path.join(os.tmpdir(), 'vs-pascal-')), 'terminal');
+		this.terminal = file;
+		this.send({ seq: terminalRequest, type: 'request', command: 'runInTerminal', arguments: { kind: 'integrated', title: 'Debug', cwd, args: ['/bin/sh', terminalScript, file] } });
+		for (const end = Date.now() + 20_000; Date.now() < end && !this.ended && !this.terminalFailed;) {
+			const name = await fs.promises.readFile(file, 'utf8').catch(() => '');
+			if (name) {
+				return name.trim();
+			}
+			await new Promise(resolve => setTimeout(resolve, 50));
+		}
+		throw new Error(this.terminalFailed ?? 'The terminal doesn\'t answer');
+	}
+
+	private closeTerminal(): void {
+		if (this.terminal) {
+			fs.rmSync(path.dirname(this.terminal), { recursive: true, force: true });
+			this.terminal = undefined;
 		}
 	}
 
@@ -376,6 +433,16 @@ export class PascalDebugAdapter {
 		if (message.event === 'output' && /no plugin for the language "pascal/.test(message.body.output)) {
 			return;
 		}
+		if (message.event === 'capabilities') {
+			onlyFullRestart(message.body.capabilities);
+		}
+		if (message.event === 'process' && this.terminal && message.body.systemProcessId) {
+			// For Ctrl+C in the terminal
+			fs.writeFileSync(`${this.terminal}.pid`, String(message.body.systemProcessId));
+		}
+		if (message.event === 'exited') {
+			this.closeTerminal();
+		}
 		if (message.event === 'stopped') {
 			this.frames.clear();
 			this.groups.clear();
@@ -396,6 +463,7 @@ export class PascalDebugAdapter {
 			return;
 		}
 		this.ended = true;
+		this.closeTerminal();
 		if (reason) {
 			this.output(`${reason}\n`);
 		}
@@ -408,6 +476,11 @@ export class PascalDebugAdapter {
 			this.failed(reason);
 		}
 	}
+}
+
+/** Then the editor restarts from the beginning, which also builds the program. */
+function onlyFullRestart(capabilities: any): void {
+	delete capabilities.supportsRestartRequest;
 }
 
 function crashed(debuggerPath: string, how: string): string {
