@@ -96,6 +96,10 @@
 	.monaco-scrollable-element > .scrollbar.horizontal:not(.invisible) { border-top: 1px solid #000; }
 	.monaco-scrollable-element > .scrollbar > .slider { background: #fff !important; box-sizing: border-box; border: 1px solid #000; border-radius: 0 !important; }
 
+	/* The one of the tabs would cover them */
+	.tabs-and-actions-container > .monaco-scrollable-element > .scrollbar.horizontal { border: none; background: none; }
+	.tabs-and-actions-container > .monaco-scrollable-element > .scrollbar.horizontal > .slider { background: #000 !important; border: none; }
+
 	/* Tools, as in LisaDraw: a column of squares, and the chosen one is black */
 	.part.activitybar .action-item :is(.active-item-indicator, .tab-divider) { display: none !important; }
 	.part.activitybar .action-item { border-bottom: 1px solid #000; box-sizing: border-box; width: 100%; }
@@ -115,11 +119,12 @@
 	:is(.monaco-keybinding-key, .monaco-inputbox, .monaco-list-row, .monaco-count-badge, .badge-content, .menubar-menu-title, .menubar-menu-button, .debug-toolbar, .quick-input-widget, .notification-toast) { border-radius: 0 !important; }
 
 	.monaco-count-badge { color: #fff !important; background-color: #000 !important; }
-	.monaco-count-badge, .debug-pane :is(.line-number, .file, .file-name, .file-path, .load-all, .stack-frame, .state.label) { opacity: 1 !important; }
+	.monaco-count-badge, .debug-pane :is(.line-number, .file, .file-name, .file-path, .load-all, .show-more, .stack-frame, .state.label) { opacity: 1 !important; }
 	.debug-pane .monaco-list-row:not(.selected) :is(.file, .file-name, .file-path, .load-all, .state.label) { color: #000 !important; }
 
 	/* Buttons are the only round things */
 	.monaco-button { border: 1px solid #000 !important; border-radius: 6px !important; }
-	.monaco-action-bar .action-label.extension-action.label { border: 1px solid #000 !important; border-radius: 6px !important; padding: 0 8px; font-size: 13px !important; font-weight: bold !important; }
+	.monaco-action-bar .action-label.extension-action.label { border: 1px solid #000 !important; border-radius: 6px !important; padding: 0 5px; font-size: 13px !important; }
+	.extension-list-item .publisher { justify-content: flex-start !important; min-width: 0; }
 	.monaco-dialog-box .monaco-button:not(.secondary) { border-width: 2px !important; }
 }
