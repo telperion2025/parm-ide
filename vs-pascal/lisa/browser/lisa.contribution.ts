@@ -21,7 +21,8 @@ const defaults: IConfigurationDefaults[] = [{
 		'editor.scrollbar.horizontalScrollbarSize': 15,
 		'terminal.integrated.fontFamily': font,
 		'terminal.integrated.fontSize': 13,
-		'window.dialogStyle': 'custom'
+		'window.dialogStyle': 'custom',
+		'workbench.modernUIFrostedGlass': false
 	}
 }];
 

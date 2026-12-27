@@ -48,13 +48,14 @@
 
 	/* Title bars */
 	.part.sidebar > .title { border-bottom: 1px solid #000; box-sizing: border-box; padding: 0; }
-	.part.sidebar > .title > .title-label { flex: 1 0 auto; max-width: 100%; padding: 0; height: 100%; justify-content: center; }
+	.part.sidebar > .title > .title-actions { padding-right: 6px; }
+	.part.sidebar > .title > .title-label { flex: 1 1 auto; min-width: min-content; padding: 0; height: 100%; justify-content: center; }
 	.part.sidebar > .title > .title-label h2 {
 		background: var(--lisa-title);
 		color: #fff !important;
 		font-weight: bold !important;
 		line-height: 32px !important;
-		padding: 0 30px;
+		padding: 0 28px;
 		text-transform: none;
 	}
 
@@ -72,10 +73,14 @@
 		inset: 0 !important;
 	}
 	.part.editor .editor-group-container.active .tabs-container > .tab.active :is(.label-name, .action-label, .monaco-decorations-style) { color: #fff !important; }
-	.part.editor .editor-group-container.active .tabs-container > .tab.active .tab-actions { background: #000; }
+	.part.editor .editor-group-container.active .tabs-container > .tab.active .tab-actions { background: none; }
 	.part.editor .tabs-container > .tab .tab-actions { position: absolute; right: 26px !important; width: 22px; margin: 0 !important; }
 	.part.editor .tabs-container > .tab.active .label-name { font-weight: bold !important; }
 	.part.editor .title.tabs { border-bottom: 1px solid #000; box-sizing: border-box; }
+
+	.part.editor .tabs-container > .tab::before,
+	.part.editor .tabs-container > .tab::after { display: none !important; }
+	.part.editor .editor-group-container.active .tabs-container > .tab.active .monaco-icon-label::after { color: #fff !important; }
 
 	/* The same for the tabs of the panel and the bar on the right */
 	.part:is(.panel, .auxiliarybar) > .title { border-bottom: 1px solid #000 !important; }
@@ -98,6 +103,8 @@
 	.part.activitybar .action-item.checked { background: #000; }
 	.part.activitybar .action-item.checked .action-label { color: #fff !important; }
 
+	.part.activitybar .action-item.checked .badge-content { background: #fff !important; color: #000 !important; }
+
 	/* No grey icons, and no round corners */
 	.monaco-icon-label.file-icon::before { color: inherit !important; opacity: 1 !important; }
 	.part:is(.sidebar, .auxiliarybar, .panel, .activitybar, .editor),
@@ -107,9 +114,12 @@
 	.part:is(.sidebar, .auxiliarybar, .panel, .chat)::after,
 	:is(.monaco-keybinding-key, .monaco-inputbox, .monaco-list-row, .monaco-count-badge, .badge-content, .menubar-menu-title, .menubar-menu-button, .debug-toolbar, .quick-input-widget, .notification-toast) { border-radius: 0 !important; }
 
-	.monaco-count-badge, .debug-pane .line-number { opacity: 1 !important; }
+	.monaco-count-badge { color: #fff !important; background-color: #000 !important; }
+	.monaco-count-badge, .debug-pane :is(.line-number, .file, .file-name, .file-path, .load-all, .stack-frame, .state.label) { opacity: 1 !important; }
+	.debug-pane .monaco-list-row:not(.selected) :is(.file, .file-name, .file-path, .load-all, .state.label) { color: #000 !important; }
 
 	/* Buttons are the only round things */
 	.monaco-button { border: 1px solid #000 !important; border-radius: 6px !important; }
+	.monaco-action-bar .action-label.extension-action.label { border: 1px solid #000 !important; border-radius: 6px !important; padding: 0 8px; font-size: 13px !important; font-weight: bold !important; }
 	.monaco-dialog-box .monaco-button:not(.secondary) { border-width: 2px !important; }
 }
