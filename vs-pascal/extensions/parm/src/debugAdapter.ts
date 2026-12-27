@@ -61,8 +61,11 @@ export class PascalDebugAdapter {
 	private raiseBreakpoint: number | undefined;
 	private ended = false;
 
-	/** @param send gives a message to the editor */
-	constructor(debuggerPath: string, private readonly send: (message: any) => void) {
+	/**
+	 * @param send gives a message to the editor
+	 * @param failed gets the reason when the debugger crashes or doesn't start
+	 */
+	constructor(debuggerPath: string, private readonly send: (message: any) => void, private readonly failed: (reason: string) => void) {
 		// Ubuntu sets DEBUGINFOD_URLS, and then the debugger looks on the internet for every system library before it starts
 		this.process = spawn(debuggerPath, [], { stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, DEBUGINFOD_URLS: '' } });
 		this.process.stdout!.on('data', data => this.receive(data));
@@ -384,16 +387,19 @@ export class PascalDebugAdapter {
 			this.output(`${reason}\n`);
 		}
 		for (const resolve of this.waiting.values()) {
-			resolve({ seq: 0, type: 'response', success: false, message: reason ?? 'The debugger has ended' });
+			// The error isn't for the editor to show, because this class tells it itself
+			resolve({ seq: 0, type: 'response', success: false, message: 'The debugger has ended', body: { error: { id: 1, format: 'The debugger has ended', showUser: false } } });
 		}
 		this.waiting.clear();
-		// After those answers have gone out: once a session has ended, the editor doesn't show why
-		setTimeout(() => this.send({ seq: 0, type: 'event', event: 'terminated' }), 100);
+		this.send({ seq: 0, type: 'event', event: 'terminated' });
+		if (reason) {
+			this.failed(reason);
+		}
 	}
 }
 
 function crashed(debuggerPath: string, how: string): string {
-	const advice = process.platform === 'darwin' ? ' It may be too old for this version of macOS. Look for new command line tools in System Settings > General > Software Update.' : '';
+	const advice = process.platform === 'darwin' ? ' It may be too old for this version of macOS. Newer command line tools may fix it: System Settings > General > Software Update.' : '';
 	return `The debugger crashed (${how}): ${debuggerPath}.${advice}`;
 }
 

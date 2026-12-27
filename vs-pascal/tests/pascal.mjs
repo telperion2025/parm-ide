@@ -95,8 +95,8 @@ end.
 `);
 
 /** Starts VS-Pascal on some files or folders, and gives the test what it needs to act like a user. */
-async function session(paths, profile, test) {
-	const run = await launch(app, path.join(temp, profile), paths, { 'terminal.integrated.gpuAcceleration': 'off', 'terminal.integrated.tabs.enabled': false });
+async function session(paths, profile, test, settings = {}) {
+	const run = await launch(app, path.join(temp, profile), paths, { 'terminal.integrated.gpuAcceleration': 'off', 'terminal.integrated.tabs.enabled': false, ...settings });
 	try {
 		const page = await run.firstWindow();
 		page.setDefaultTimeout(12000);
@@ -254,6 +254,44 @@ end.
 			assert.ok(fs.existsSync(file));
 		});
 	});
+
+	const fresh = path.join(temp, 'fresh');
+	fs.mkdirSync(fresh);
+	fs.writeFileSync(path.join(fresh, 'first.pas'), "program First;\nbegin\n  WriteLn('first ', 6 * 7);\nend.\n");
+	const trusting = key => session([fresh, path.join(fresh, 'first.pas')], `trust-${key ? 'key' : 'button'}`, async ({ page, check, terminal }) => {
+		await page.locator('.statusbar').getByText('Restricted Mode').waitFor();
+		await page.locator('.statusbar').getByText(/^\s*Debug\s*$/).first().waitFor();
+		await check(`in a new folder, ${key ? 'Ctrl+F5' : 'the Run button'} asks for trust and then runs`, async () => {
+			if (key) {
+				await page.locator('.monaco-editor .view-lines').first().click();
+				await page.keyboard.press('Control+F5');
+			} else {
+				await page.locator('.editor-actions').getByRole('button', { name: /^Run/ }).first().click();
+			}
+			await page.getByRole('button', { name: /^Trust/ }).first().click();
+			await terminal('first 42');
+		});
+	}, { 'security.workspace.trust.enabled': true });
+	if (process.platform !== 'win32') {
+		const crashing = path.join(temp, 'crashing-debugger');
+		fs.writeFileSync(crashing, '#!/bin/sh\nread line\nkill -ILL $$\n', { mode: 0o755 });
+		await session([fresh, path.join(fresh, 'first.pas')], 'crash', async ({ run, page, check, terminal }) => {
+			// The question is a native dialog, so answer it in place of the user
+			await run.evaluate(({ dialog }) => {
+				dialog.showMessageBox = async (...args) => { globalThis.asked = args.at(-1); return { response: args.at(-1).buttons.findIndex(button => /Run Without/.test(button)), checkboxChecked: false }; };
+			});
+			await page.locator('.statusbar').getByText(/^\s*Debug\s*$/).first().waitFor();
+			await check('if the debugger crashes, the program can run without it', async () => {
+				await page.locator('.monaco-editor .view-lines').first().click();
+				await page.keyboard.press('F5');
+				await terminal('first 42');
+				const { message, detail } = await run.evaluate(() => globalThis.asked);
+				assert.match(`${message} ${detail}`, /debugger crashed \(SIGILL\)/);
+			});
+		}, { 'parm.lldbDap': crashing });
+	}
+	await trusting(true);
+	await trusting(false);
 } finally {
 	fs.rmSync(temp, { recursive: true, force: true });
 }

@@ -17,7 +17,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 	command('parm.run', async () => {
 		const program = await build();
 		if (program) {
-			await run(program);
+			await run(program.output);
 		}
 	});
 	command('parm.debug', debug);

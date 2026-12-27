@@ -25,7 +25,7 @@ class ConfigurationProvider implements vscode.DebugConfigurationProvider {
 			return undefined;
 		}
 		if (configuration.noDebug) {
-			await run(program, { args: configuration.args, cwd: configuration.cwd, env: configuration.env });
+			await run(program.output, { args: configuration.args, cwd: configuration.cwd, env: configuration.env });
 			return undefined;
 		}
 		return {
@@ -42,11 +42,19 @@ class ConfigurationProvider implements vscode.DebugConfigurationProvider {
 	}
 }
 
+/** The debugger is a separate program, and the user's own program can still run without it. */
+async function offerToRun(reason: string, { program, args, cwd, env }: vscode.DebugConfiguration): Promise<void> {
+	const choice = 'Run Without Debugging';
+	if (await vscode.window.showErrorMessage('The debugger doesn\'t work, so the program didn\'t start.', { modal: true, detail: reason }, choice) === choice) {
+		await run(program, { args, cwd, env: Object.fromEntries((env as string[]).map(item => [item.slice(0, item.indexOf('=')), item.slice(item.indexOf('=') + 1)])) });
+	}
+}
+
 class AdapterFactory implements vscode.DebugAdapterDescriptorFactory {
-	async createDebugAdapterDescriptor(): Promise<vscode.DebugAdapterDescriptor> {
+	async createDebugAdapterDescriptor(session: vscode.DebugSession): Promise<vscode.DebugAdapterDescriptor> {
 		const debuggerPath = await findDebugger();
 		const messages = new vscode.EventEmitter<vscode.DebugProtocolMessage>();
-		const adapter = new PascalDebugAdapter(debuggerPath, message => messages.fire(message));
+		const adapter = new PascalDebugAdapter(debuggerPath, message => messages.fire(message), reason => offerToRun(reason, session.configuration));
 		return new vscode.DebugAdapterInlineImplementation({
 			onDidSendMessage: messages.event,
 			handleMessage: message => { adapter.handle(message as Parameters<PascalDebugAdapter['handle']>[0]); },

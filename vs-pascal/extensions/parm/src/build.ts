@@ -217,6 +217,10 @@ function stop(task: vscode.Task): void {
 
 /** Saves and builds. Gives the program if that worked, and shows the errors if it didn't. */
 export async function build(request: BuildRequest = {}): Promise<Program | undefined> {
+	// A new folder opens in Restricted Mode, without a question. So ask here, where it matters.
+	if (!vscode.workspace.isTrusted && !await vscode.workspace.requestWorkspaceTrust({ message: 'Building and running a program runs the code in this folder.' })) {
+		return undefined;
+	}
 	const program = request.program ?? await findProgram();
 	if (!program) {
 		vscode.window.showErrorMessage('There is no Pascal program to build. Open one, or a folder with a project.');
@@ -242,14 +246,14 @@ export interface RunOptions {
 	readonly env?: Record<string, string>;
 }
 
-export async function run(program: Program, options: RunOptions = {}): Promise<void> {
+export async function run(program: string, options: RunOptions = {}): Promise<void> {
 	const args = options.args ?? [];
-	const cwd = options.cwd ?? path.dirname(program.output);
+	const cwd = options.cwd ?? path.dirname(program);
 	// Without an open folder, the editor starts terminals in the home folder only. So go from there to the program's folder.
 	const execution = vscode.workspace.workspaceFolders
-		? new vscode.ProcessExecution(program.output, args, { cwd, env: options.env })
-		: new vscode.ProcessExecution('/bin/sh', ['-c', 'cd "$0" && exec "$@"', cwd, program.output, ...args], { cwd: os.homedir(), env: options.env });
-	const task = new vscode.Task({ type: 'parm-run' }, vscode.TaskScope.Workspace, path.basename(program.output), 'Run',
+		? new vscode.ProcessExecution(program, args, { cwd, env: options.env })
+		: new vscode.ProcessExecution('/bin/sh', ['-c', 'cd "$0" && exec "$@"', cwd, program, ...args], { cwd: os.homedir(), env: options.env });
+	const task = new vscode.Task({ type: 'parm-run' }, vscode.TaskScope.Workspace, path.basename(program), 'Run',
 		execution);
 	task.presentationOptions = { reveal: vscode.TaskRevealKind.Always, focus: true, clear: true, panel: vscode.TaskPanelKind.Dedicated, showReuseMessage: false, echo: false };
 	stop(task);

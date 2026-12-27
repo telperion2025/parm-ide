@@ -15,10 +15,13 @@
 	"capabilities": {
 		"virtualWorkspaces": false,
 		"untrustedWorkspaces": {
-			"supported": false,
-			"description": "Building and running a program needs a folder you trust."
+			"supported": "limited",
+			"description": "Building and running a program needs a folder you trust. VS-Pascal asks for that when you run."
 		}
 	},
+	"enabledApiProposals": [
+		"workspaceTrust"
+	],
 	"main": "./out/extension",
 	"activationEvents": [
 		"onLanguage:pascal",

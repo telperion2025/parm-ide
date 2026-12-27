@@ -26,7 +26,7 @@ export function launch(app, temp, folder, settings = {}, env = {}) {
 	delete environment.ELECTRON_RUN_AS_NODE;
 	return _electron.launch({
 		executablePath: app.executable, env: environment, timeout: 60000,
-		args: [...[folder].flat(), '--user-data-dir', path.join(temp, 'user'), '--extensions-dir', path.join(temp, 'extensions'), '--disable-updates', '--skip-release-notes', '--skip-welcome',
+		args: [...[folder].flat(), '--user-data-dir', path.join(temp, 'user'), '--extensions-dir', path.join(temp, 'extensions'), '--shared-data-dir', path.join(temp, 'shared'), '--disable-updates', '--skip-release-notes', '--skip-welcome',
 			// A test build does this by itself. Without it, macOS asks for the login keychain.
 			...(app.testBuild ? [] : ['--use-inmemory-secretstorage', '--use-mock-keychain']),
 			...(process.getuid?.() === 0 ? ['--no-sandbox'] : [])]
