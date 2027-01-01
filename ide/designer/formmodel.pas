@@ -572,7 +572,9 @@ function TFormModel.Tree: TJSONArray;
     else
       Json.Add('container', True);
     if Item is TMenuItem then
-      Json.Add('caption', TMenuItem(Item).Caption);
+      Json.Add('caption', TMenuItem(Item).Caption)
+    else if Item is TCustomForm then
+      Json.Add('caption', TCustomForm(Item).Caption);
     Kinds := ChildClasses(Item);
     if Kinds <> nil then
       Json.Add('add', Kinds[0]);

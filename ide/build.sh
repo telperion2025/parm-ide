@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds PARMA IDE for this computer. Usage: ./build.sh [folder for the VS Code source]
-# Needs git, Python 3 and a C++ compiler (on a Mac: xcode-select --install). It fetches the right
+# Needs git, Python 3, make and a C++ compiler (on a Mac: xcode-select --install). It fetches the right
 # Node.js itself, into the build folder. The app ends up next to the VS Code source.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
@@ -45,13 +45,20 @@ export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 pnpm install --no-frozen-lockfile
 
 # The program for code completion. It takes a Pascal compiler to build, and without it the rest still works.
-pasls=$work/pasls; want=$(cat "$here"/pasls.* | openssl dgst -sha256 | awk '{ print $NF }')
+pasls=$work/pasls; want=$(cat "$here"/{pascal.sh,pasls.*} | openssl dgst -sha256 | awk '{ print $NF }')
 if [ ! -x "$pasls/pasls" ] || [ "$(cat "$pasls/stamp" 2>/dev/null)" != "$want" ]; then
 	code=0; "$here/pasls.sh" "$pasls" "$pasls/pasls" || code=$?
 	case $code in 0) echo "$want" > "$pasls/stamp";; 3) echo "Building without code completion" >&2;; *) exit $code;; esac
 fi
-rm -rf extensions/parma/bin
-if [ -x "$pasls/pasls" ]; then mkdir -p extensions/parma/bin; cp "$pasls/pasls" "$pasls/pasls-COPYING.txt" extensions/parma/bin/; fi
+# The form designer and the controls of Lazarus. These can be left out too.
+designer=$work/designer; want=$(cat "$here"/designer/* "$here"/{designer.sh,pascal.sh,pasls.json} | openssl dgst -sha256 | awk '{ print $NF }')
+if [ "$(cat "$designer/stamp" 2>/dev/null)" != "$want" ]; then
+	code=0; "$here/designer.sh" "$designer" "$designer/out" || code=$?
+	case $code in 0) echo "$want" > "$designer/stamp";; 3) rm -rf "$designer/out"; echo "Building without the form designer" >&2;; *) exit $code;; esac
+fi
+rm -rf extensions/parma/bin; mkdir -p extensions/parma/bin
+if [ -x "$pasls/pasls" ]; then cp "$pasls/pasls" "$pasls/pasls-COPYING.txt" extensions/parma/bin/; fi
+if [ -d "$designer/out" ]; then cp -R "$designer/out/." extensions/parma/bin/; fi
 
 pnpm run gulp "vscode-$os-$arch-min"
 # Without this only the program inside is signed, and macOS sees a damaged app

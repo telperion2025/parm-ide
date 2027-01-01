@@ -1,7 +1,7 @@
 {
 	"name": "parma",
-	"displayName": "Pascal Build, Debug and Completion",
-	"description": "Builds, runs and debugs Pascal programs with PARMA, and completes code.",
+	"displayName": "Pascal Build, Debug, Completion and Form Designer",
+	"description": "Builds, runs and debugs Pascal programs with PARMA, completes code, and designs forms.",
 	"version": "1.0.0",
 	"publisher": "parma",
 	"license": "MIT",
@@ -58,6 +58,18 @@
 				"category": "Pascal"
 			},
 			{
+				"command": "parma.newWindowProgram",
+				"title": "New Window Program",
+				"category": "Pascal",
+				"icon": "$(window)"
+			},
+			{
+				"command": "parma.newForm",
+				"title": "New Form",
+				"category": "Pascal",
+				"icon": "$(browser)"
+			},
+			{
 				"command": "parma.selectMode",
 				"title": "Choose Debug or Release",
 				"category": "Pascal"
@@ -82,16 +94,57 @@
 			"editor/title/run": [
 				{
 					"command": "parma.run",
-					"when": "resourceLangId == pascal || resourceExtname == .lpi",
+					"when": "resourceLangId == pascal || resourceExtname == .lpi || resourceExtname == .lfm",
 					"group": "navigation@1"
 				},
 				{
 					"command": "parma.debug",
-					"when": "resourceLangId == pascal || resourceExtname == .lpi",
+					"when": "resourceLangId == pascal || resourceExtname == .lpi || resourceExtname == .lfm",
 					"group": "navigation@2"
+				}
+			],
+			"file/newFile": [
+				{
+					"command": "parma.newWindowProgram",
+					"group": "file@1"
+				},
+				{
+					"command": "parma.newForm",
+					"group": "file@2",
+					"when": "workspaceFolderCount > 0"
+				}
+			],
+			"commandPalette": [
+				{
+					"command": "parma.newForm",
+					"when": "workspaceFolderCount > 0"
 				}
 			]
 		},
+		"keybindings": [
+			{
+				"command": "parma.debug",
+				"key": "f5",
+				"when": "activeCustomEditorId == 'parma.formDesigner' && !inDebugMode"
+			},
+			{
+				"command": "parma.run",
+				"key": "ctrl+f5",
+				"when": "activeCustomEditorId == 'parma.formDesigner' && !inDebugMode"
+			}
+		],
+		"customEditors": [
+			{
+				"viewType": "parma.formDesigner",
+				"displayName": "Form Designer",
+				"selector": [
+					{
+						"filenamePattern": "*.lfm"
+					}
+				],
+				"priority": "default"
+			}
+		],
 		"configuration": {
 			"title": "Pascal",
 			"properties": {

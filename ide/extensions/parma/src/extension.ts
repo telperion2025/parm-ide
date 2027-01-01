@@ -2,7 +2,9 @@ import path from 'node:path';
 import * as vscode from 'vscode';
 import { build, BuildTaskProvider, currentMode, run, selectProgram } from './build';
 import { debug, registerDebugger } from './debug';
+import { registerForms } from './forms';
 import { PascalLanguage } from './language';
+import { Lazarus } from './lazarus';
 import type { Mode } from './project';
 import { findCompiler } from './toolchain';
 
@@ -10,6 +12,8 @@ let language: PascalLanguage | undefined;
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
 	const command = (name: string, action: (...args: any[]) => unknown) => context.subscriptions.push(vscode.commands.registerCommand(name, action));
+	Lazarus.find(context);
+	context.subscriptions.push(registerForms(context));
 	language = new PascalLanguage(context);
 
 	command('parma.build', () => build());

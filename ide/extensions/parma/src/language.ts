@@ -3,6 +3,7 @@ import path from 'node:path';
 import * as vscode from 'vscode';
 import { LanguageClient } from 'vscode-languageclient/node';
 import { findProgram } from './build';
+import { Lazarus } from './lazarus';
 import { readProgram } from './project';
 import { findCompiler, isExecutable, readSetting } from './toolchain';
 
@@ -39,7 +40,7 @@ export class PascalLanguage implements vscode.Disposable {
 		await fs.promises.mkdir(storage, { recursive: true });
 
 		// It takes these as options too, but then it can't handle a full path
-		const env = { ...process.env, PP: compiler?.path ?? '', FPCDIR: sources ?? '', FPCTARGET: compiler?.os ?? '', FPCTARGETCPU: compiler?.cpu ?? '' };
+		const env = { ...process.env, PP: compiler?.path ?? '', FPCDIR: sources ?? '', FPCTARGET: compiler?.os ?? '', FPCTARGETCPU: compiler?.cpu ?? '', ...Lazarus.own && { LAZARUSDIR: Lazarus.own.source } };
 		this.client = new LanguageClient('parma', 'Pascal Code Completion', { command: server, options: { cwd: storage, env } }, {
 			documentSelector: [{ language: 'pascal', scheme: 'file' }],
 			outputChannel: this.output,

@@ -223,6 +223,8 @@ begin
   if FFile = nil then
     raise ECode.Create('Can''t work on ' + FileName);
   FFile.Source := Source;
+  // no comment with the name above the class
+  CodeToolBoss.SourceChangeCache.BeautifyCodeOptions.ClassHeaderComments := False;
 end;
 
 procedure TFormCode.Check(Done: Boolean; const What: string);
@@ -326,6 +328,7 @@ procedure TFormCode.AddMethod(const AName: string; Info: PTypeInfo);
 var
   Data: PTypeData;
   One: TParameter;
+  Line, Column, Position: Integer;
 begin
   Data := GetTypeData(Info);
   Check(CodeToolBoss.InitCurCodeTool(FFile), 'Can''t read the code');
@@ -337,6 +340,11 @@ begin
   end;
   for One in ParametersOf(Data) do
     UseUnit(UnitOfType(One.TypeTitle));
+  // the place to write in is an empty line
+  FindMethod(AName, Line, Column);
+  FFile.LineColToPosition(Line, 1, Position);
+  if (Position > 0) and (Position <= FFile.SourceLength) and (FFile.Source[Position] in [#10, #13]) then
+    FFile.Insert(Position, '  ');
 end;
 
 function TFormCode.HasMethod(const AName: string; Info: PTypeInfo; out Fits: Boolean): Boolean;

@@ -5,26 +5,8 @@
 # name. Without those, with the fpc on the path.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); mkdir -p "$1" "$(dirname "$2")"; work=$(cd "$1" && pwd); out=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")
-fpc=
-for folder in ${PARMA_HOME:+"$PARMA_HOME"} "$HOME/.parma" /usr/local/parma ${PARM_HOME:+"$PARM_HOME"} "$HOME/.parm" /usr/local/parm; do
-	if [ -z "$fpc" ] && [ -x "$folder/bin/fpc" ]; then fpc=$folder/bin/fpc; fi
-done
-fpc=${fpc:-$(command -v fpc || true)}
-[ -n "$fpc" ] || { echo "pasls: there is no PARMA or Free Pascal here to build it with" >&2; exit 3; }
+. "$here/pascal.sh"
 
-# field <server or lazarus> <repository or commit>
-field() { sed -n "/\"$1\"/,/}/s/.*\"$2\": \"\(.*\)\".*/\1/p" "$here/pasls.json"; }
-# fetch <name> <folders...>: only the commit and the folders that are needed
-fetch() {
-	local name=$1 folder=$work/$1; shift
-	if [ "$(git -C "$folder" rev-parse HEAD 2>/dev/null)" != "$(field "$name" commit)" ]; then
-		rm -rf "$folder"; git init -q "$folder"
-		git -C "$folder" remote add origin "$(field "$name" repository)"
-		if [ $# -gt 0 ]; then git -C "$folder" sparse-checkout set "$@"; fi
-		git -C "$folder" fetch -q --depth 1 --filter=blob:none origin "$(field "$name" commit)"
-		git -C "$folder" -c advice.detachedHead=false checkout -q FETCH_HEAD
-	fi
-}
 fetch server
 # Completion in programs, not only in units, and after typing a dot
 git -C "$work/server" checkout -q -- . ; git -C "$work/server" apply "$here/pasls.patch"
