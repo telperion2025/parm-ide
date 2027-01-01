@@ -4,7 +4,9 @@ import { build, currentMode, run } from './build';
 import { PascalDebugAdapter } from './debugAdapter';
 import { findDebugger } from './toolchain';
 
-export const debugType = 'parm';
+export const debugType = 'parma';
+/** In a launch.json from when PARMA was called PARM. */
+const formerDebugType = 'parm';
 
 const current: vscode.DebugConfiguration = { type: debugType, request: 'launch', name: 'Debug' };
 
@@ -74,6 +76,7 @@ export function registerDebugger(): vscode.Disposable {
 	const provider = new ConfigurationProvider();
 	return vscode.Disposable.from(
 		vscode.debug.registerDebugConfigurationProvider(debugType, provider),
+		vscode.debug.registerDebugConfigurationProvider(formerDebugType, { resolveDebugConfiguration: (_folder, configuration) => ({ ...configuration, type: debugType }) }),
 		vscode.debug.registerDebugConfigurationProvider(debugType, { provideDebugConfigurations: () => [current] }, vscode.DebugConfigurationProviderTriggerKind.Dynamic),
 		vscode.debug.registerDebugAdapterDescriptorFactory(debugType, new AdapterFactory())
 	);

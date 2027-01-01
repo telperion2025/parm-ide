@@ -21,7 +21,7 @@ index 3a55d04b..eb971625 100644
  	productAppName: product.nameLong,
 -	companyName: 'Microsoft Corporation',
 -	copyright: 'Copyright (C) 2026 Microsoft. All rights reserved',
-+	companyName: 'The PARM project',
++	companyName: 'The PARMA project',
 +	copyright: 'Based on Code - OSS, Copyright (C) Microsoft Corporation, MIT License. See CREDITS.md',
  	darwinExecutable: product.nameShort,
  	darwinIcon: 'resources/darwin/code.icns',

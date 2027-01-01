@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import * as vscode from 'vscode';
 import { compilerArguments, isProgram, type Mode, type Program, programsIn, readProgram, unitFolder } from './project';
-import { type Compiler, findLazbuild, requireCompiler } from './toolchain';
+import { type Compiler, findLazbuild, isExecutable, readSetting, requireCompiler } from './toolchain';
 
 /** How long a terminal counts as starting, with some to spare. */
 const launchingTime = 700;
@@ -12,7 +12,7 @@ const errorInCode = /\(\d+(?:,\d+)?\) (?:Error|Fatal): /;
 const programExtension = /\.(lpi|lpr|dpr|pas|pp|p)$/i;
 
 export function currentMode(scope?: vscode.Uri): Mode {
-	return vscode.workspace.getConfiguration('parm', scope).get<Mode>('mode', 'debug');
+	return readSetting<Mode>('mode', 'debug', scope);
 }
 
 function activeFile(): vscode.Uri | undefined {
@@ -29,7 +29,7 @@ export async function findProgram(from = activeFile()): Promise<string | undefin
 		from = await vscode.workspace.save(document.uri);
 	}
 	const folder = (from && vscode.workspace.getWorkspaceFolder(from) || vscode.workspace.workspaceFolders?.[0])?.uri.fsPath;
-	const chosen = vscode.workspace.getConfiguration('parm', from).get<string>('program', '');
+	const chosen = readSetting('program', '', from);
 	if (chosen) {
 		return path.resolve(folder ?? '', chosen);
 	}
@@ -73,7 +73,7 @@ export async function selectProgram(candidates?: string[]): Promise<string | und
 	}
 	const folder = vscode.workspace.workspaceFolders?.[0];
 	if (folder) {
-		await vscode.workspace.getConfiguration('parm', folder).update('program', picked.file ? path.relative(folder.uri.fsPath, picked.file) : undefined, vscode.ConfigurationTarget.Workspace);
+		await vscode.workspace.getConfiguration('parma', folder).update('program', picked.file ? path.relative(folder.uri.fsPath, picked.file) : '', vscode.ConfigurationTarget.Workspace);
 	}
 	return picked.file || undefined;
 }
@@ -134,10 +134,10 @@ class BuildTerminal implements vscode.Pseudoterminal {
 		const mode = this.request.mode ?? currentMode(scope);
 		const compiler = await requireCompiler();
 		const program = readProgram(file, compiler);
-		const extra = vscode.workspace.getConfiguration('parm', scope).get<string[]>('compilerOptions', []);
+		const extra = readSetting<string[]>('compilerOptions', [], scope);
 
 		const lazarus = program.packages.length > 0;
-		this.write(`\x1b[1mBuilding ${path.basename(file)}\x1b[0m ${lazarus ? `with Lazarus and its own compiler, for ${program.packages.join(', ')}` : `for ${mode} with ${compiler.name}${compiler.isParm ? '' : ', because PARM isn\'t installed'}`}\n`);
+		this.write(`\x1b[1mBuilding ${path.basename(file)}\x1b[0m ${lazarus ? `with Lazarus and its own compiler, for ${program.packages.join(', ')}` : `for ${mode} with ${compiler.name}${compiler.isParma ? '' : ', because PARMA isn\'t installed'}`}\n`);
 		const start = Date.now();
 		const code = lazarus
 			? await this.buildWithLazarus(program)
@@ -147,8 +147,9 @@ class BuildTerminal implements vscode.Pseudoterminal {
 			this.request.ended?.(program);
 		} else {
 			this.write(`\x1b[31mNot built\x1b[0m\n`);
-			if (/ld: |linker command failed|SDK/i.test(this.log) && compiler.isParm && fs.existsSync(path.join(path.dirname(compiler.path), 'parm-setup'))) {
-				this.write(`If Xcode or its tools were updated or moved, run ${path.join(path.dirname(compiler.path), 'parm-setup')} again.\n`);
+			const setup = ['parma-setup', 'parm-setup'].map(name => path.join(path.dirname(compiler.path), name)).find(isExecutable);
+			if (/ld: |linker command failed|SDK/i.test(this.log) && compiler.isParma && setup) {
+				this.write(`If Xcode or its tools were updated or moved, run ${setup} again.\n`);
 			}
 		}
 		return code;
@@ -161,13 +162,13 @@ class BuildTerminal implements vscode.Pseudoterminal {
 	}
 
 	/**
-	 * Lazarus's packages are built for one compiler. Building them with PARM would replace the ones that
+	 * Lazarus's packages are built for one compiler. Building them with PARMA would replace the ones that
 	 * the user's Lazarus needs, so this leaves the choice of compiler and options to Lazarus.
 	 */
 	private buildWithLazarus(program: Program): Promise<number> {
 		const lazbuild = findLazbuild();
 		if (!lazbuild) {
-			throw new Error(`${path.basename(program.file)} uses Lazarus packages (${program.packages.join(', ')}). Install Lazarus to build it, or set parm.lazbuild.`);
+			throw new Error(`${path.basename(program.file)} uses Lazarus packages (${program.packages.join(', ')}). Install Lazarus to build it, or set parma.lazbuild.`);
 		}
 		return this.start(lazbuild, [...(this.request.everything ? ['--build-all'] : []), program.file], path.dirname(program.file));
 	}
@@ -187,16 +188,18 @@ class BuildTerminal implements vscode.Pseudoterminal {
 	}
 }
 
-function buildTask(request: BuildRequest, name: string, definition: vscode.TaskDefinition = { type: 'parm', ...request.mode && { mode: request.mode } }): vscode.Task {
-	const task = new vscode.Task(definition, vscode.TaskScope.Workspace, name, 'Pascal', new vscode.CustomExecution(async () => new BuildTerminal(request)), '$parm');
+function buildTask(request: BuildRequest, name: string, definition: vscode.TaskDefinition = { type: 'parma', ...request.mode && { mode: request.mode } }): vscode.Task {
+	const task = new vscode.Task(definition, vscode.TaskScope.Workspace, name, 'Pascal', new vscode.CustomExecution(async () => new BuildTerminal(request)), '$parma');
 	task.group = vscode.TaskGroup.Build;
 	task.presentationOptions = { reveal: vscode.TaskRevealKind.Silent, clear: true, showReuseMessage: false };
 	return task;
 }
 
 export class BuildTaskProvider implements vscode.TaskProvider {
+	constructor(private readonly listed = true) { }
+
 	provideTasks(): vscode.Task[] {
-		return [buildTask({}, 'Build'), buildTask({ mode: 'debug' }, 'Build for debugging'), buildTask({ mode: 'release' }, 'Build for release')];
+		return !this.listed ? [] : [buildTask({}, 'Build'), buildTask({ mode: 'debug' }, 'Build for debugging'), buildTask({ mode: 'release' }, 'Build for release')];
 	}
 
 	resolveTask(task: vscode.Task): vscode.Task {
@@ -253,7 +256,7 @@ export async function run(program: string, options: RunOptions = {}): Promise<vo
 	const execution = vscode.workspace.workspaceFolders
 		? new vscode.ProcessExecution(program, args, { cwd, env: options.env })
 		: new vscode.ProcessExecution('/bin/sh', ['-c', 'cd "$0" && exec "$@"', cwd, program, ...args], { cwd: os.homedir(), env: options.env });
-	const task = new vscode.Task({ type: 'parm-run' }, vscode.TaskScope.Workspace, path.basename(program), 'Run',
+	const task = new vscode.Task({ type: 'parma-run' }, vscode.TaskScope.Workspace, path.basename(program), 'Run',
 		execution);
 	task.presentationOptions = { reveal: vscode.TaskRevealKind.Always, focus: true, clear: true, panel: vscode.TaskPanelKind.Dedicated, showReuseMessage: false, echo: false };
 	stop(task);

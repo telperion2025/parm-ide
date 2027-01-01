@@ -1,4 +1,4 @@
-// Builds, runs and debugs Pascal in a built VS-Pascal, like a user would. Needs PARM, see the setting parm.path.
+// Builds, runs and debugs Pascal in a built VS-Pascal, like a user would. Needs PARMA, see the setting parma.path.
 // Usage: node pascal.mjs <app> [screenshot folder]
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -156,7 +156,7 @@ async function withoutDebugger(folder, what, script, reason) {
 			await terminal('first 42');
 			assert.equal(await dialog.count(), 0, 'only one question is asked');
 		});
-	}, { 'parm.lldbDap': file });
+	}, { 'parma.lldbDap': file });
 }
 
 try {
@@ -289,6 +289,29 @@ end.
 			await page.keyboard.press('Control+F5');
 			await terminal('fresh 42');
 			assert.ok(fs.existsSync(file));
+		});
+	});
+
+	const older = path.join(temp, 'older');
+	fs.mkdirSync(path.join(older, '.vscode'), { recursive: true });
+	fs.writeFileSync(path.join(older, 'old.pas'), "program Old;\nbegin\n  WriteLn('old ', {$ifdef SETTING}'setting '{$else}'default '{$endif}, ParamStr(1));\nend.\n");
+	const write = (name, value) => fs.writeFileSync(path.join(older, '.vscode', name), JSON.stringify(value));
+	write('settings.json', { 'parm.compilerOptions': ['-dSETTING'] });
+	write('launch.json', { version: '0.2.0', configurations: [{ type: 'parm', request: 'launch', name: 'Debug', args: ['argument'] }] });
+	write('tasks.json', { version: '2.0.0', tasks: [{ type: 'parm', label: 'Old build', problemMatcher: ['$parm'], group: { kind: 'build', isDefault: true } }] });
+	await session([older, path.join(older, 'old.pas')], 'older', async ({ page, key, check, terminal }) => {
+		await page.locator('.statusbar').getByText(/^\s*Debug\s*$/).first().waitFor();
+		await page.locator('.monaco-editor .view-lines').first().click();
+		await check('a task from before PARMA got its name builds', async () => {
+			await page.keyboard.press(`${key}+Shift+B`);
+			for (let wait = 0; !fs.existsSync(path.join(older, 'old')); wait++) {
+				assert.ok(wait < 100, 'the program is built');
+				await page.waitForTimeout(100);
+			}
+		});
+		await check('settings and a launch.json from before then still work', async () => {
+			await page.keyboard.press('Control+F5');
+			await terminal('old setting argument');
 		});
 	});
 

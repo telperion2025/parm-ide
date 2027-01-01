@@ -3,7 +3,7 @@
 	"displayName": "Pascal Language Basics",
 	"description": "Colours, brackets, folding and snippets for Pascal source, form and project files.",
 	"version": "1.0.0",
-	"publisher": "parm",
+	"publisher": "parma",
 	"license": "MIT",
 	"engines": {
 		"vscode": "*"

@@ -10,9 +10,9 @@ const execute = promisify(execFile);
 export interface Compiler {
 	/** The program to start. It finds its own units and linker. */
 	readonly path: string;
-	/** Such as "PARM 0.1" or "Free Pascal 3.2.2". */
+	/** Such as "PARMA 0.1" or "Free Pascal 3.2.2". */
 	readonly name: string;
-	readonly isParm: boolean;
+	readonly isParma: boolean;
 	/** Such as "aarch64" and "darwin". */
 	readonly cpu: string;
 	readonly os: string;
@@ -20,7 +20,18 @@ export interface Compiler {
 	readonly sources: string | undefined;
 }
 
-const setting = (name: string) => vscode.workspace.getConfiguration('parm').get<string>(name, '').replace(/^~(?=\/|$)/, os.homedir());
+/** Reads a setting. If it isn't there, it may have its old name, from when PARMA was called PARM. */
+export function readSetting<T>(name: string, otherwise: T, scope?: vscode.ConfigurationScope): T {
+	const settings = vscode.workspace.getConfiguration('parma', scope);
+	const now = settings.inspect<T>(name);
+	const before = vscode.workspace.getConfiguration('parm', scope).inspect<T>(name);
+	const chosen = now?.workspaceFolderValue ?? now?.workspaceValue ?? now?.globalValue;
+	// The others name programs to start, and a folder can't set those
+	const inFolder = ['mode', 'program', 'compilerOptions'].includes(name) ? before?.workspaceFolderValue ?? before?.workspaceValue : undefined;
+	return (chosen === undefined ? inFolder ?? before?.globalValue : undefined) ?? settings.get<T>(name, otherwise);
+}
+
+const setting = (name: string) => readSetting(name, '').replace(/^~(?=\/|$)/, os.homedir());
 
 export function isExecutable(file: string): boolean {
 	try {
@@ -44,11 +55,15 @@ function findOnPath(...names: string[]): string | undefined {
 	return undefined;
 }
 
-/** Reads a PARM folder. Its `parm.json` says what is in it. */
-async function readParm(folder: string): Promise<Compiler | undefined> {
+/** Reads a PARMA folder. Its `parma.json` says what is in it. Up to 0.9.1, when it was called PARM, that was `parm.json`. */
+async function readParma(folder: string): Promise<Compiler | undefined> {
 	let about: { name?: string; version?: string; compiler?: string; target?: string; source?: string };
 	try {
-		about = JSON.parse(await fs.promises.readFile(path.join(folder, 'parm.json'), 'utf8'));
+		const file = ['parma.json', 'parm.json'].map(name => path.join(folder, name)).find(name => fs.existsSync(name));
+		if (!file) {
+			return undefined;
+		}
+		about = JSON.parse(await fs.promises.readFile(file, 'utf8'));
 	} catch {
 		return undefined;
 	}
@@ -59,7 +74,7 @@ async function readParm(folder: string): Promise<Compiler | undefined> {
 	const [cpu, system] = about.target?.split('-') ?? await askTarget(compiler);
 	const sources = about.source ? path.join(folder, about.source) : undefined;
 	return {
-		path: compiler, name: `${about.name ?? 'PARM'} ${about.version ?? ''}`.trim(), isParm: true, cpu, os: system,
+		path: compiler, name: `${about.name ?? 'PARMA'} ${about.version ?? ''}`.trim(), isParma: true, cpu, os: system,
 		sources: sources && fs.existsSync(path.join(sources, 'rtl')) ? sources : undefined
 	};
 }
@@ -73,7 +88,7 @@ async function readFreePascal(compiler: string): Promise<Compiler | undefined> {
 		const [version, cpu, system] = (await execute(compiler, ['-iVTPTO'])).stdout.trim().split(/\s+/);
 		const sources = [`/usr/share/fpcsrc/${version}`, '/usr/local/share/fpcsrc', `/usr/local/share/fpcsrc/${version}`, '/usr/share/fpcsrc']
 			.find(folder => fs.existsSync(path.join(folder, 'rtl')));
-		return { path: compiler, name: `Free Pascal ${version}`, isParm: false, cpu, os: system, sources };
+		return { path: compiler, name: `Free Pascal ${version}`, isParma: false, cpu, os: system, sources };
 	} catch {
 		return undefined;
 	}
@@ -83,10 +98,11 @@ export async function findCompiler(): Promise<Compiler | undefined> {
 	const chosen = setting('path');
 	if (chosen) {
 		// Only this one, so that a mistake in the setting shows
-		return await readParm(chosen) ?? (isExecutable(chosen) ? readFreePascal(chosen) : undefined);
+		return await readParma(chosen) ?? (isExecutable(chosen) ? readFreePascal(chosen) : undefined);
 	}
-	for (const folder of [process.env.PARM_HOME, path.join(os.homedir(), '.parm'), '/usr/local/parm']) {
-		const compiler = folder && await readParm(folder);
+	// The last three are from when it was called PARM
+	for (const folder of [process.env.PARMA_HOME, path.join(os.homedir(), '.parma'), '/usr/local/parma', process.env.PARM_HOME, path.join(os.homedir(), '.parm'), '/usr/local/parm']) {
+		const compiler = folder && await readParma(folder);
 		if (compiler) {
 			return compiler;
 		}
@@ -103,8 +119,8 @@ export async function requireCompiler(): Promise<Compiler> {
 	}
 	const chosen = setting('path');
 	throw new Error(chosen
-		? `There is no PARM in ${chosen}, the folder in the setting parm.path.`
-		: 'PARM isn\'t installed. Install it, or set parm.path to the folder that it is in.');
+		? `There is no PARMA in ${chosen}, the folder in the setting parma.path.`
+		: 'PARMA isn\'t installed. Install it, or set parma.path to the folder that it is in.');
 }
 
 export function findLazbuild(): string | undefined {
@@ -127,7 +143,7 @@ export async function findDebugger(): Promise<string> {
 	const versions = Array.from({ length: 13 }, (_, index) => `lldb-dap-${30 - index}`);
 	const found = findOnPath('lldb-dap', ...versions);
 	if (!found) {
-		throw new Error('Debugging needs lldb-dap. Install LLDB 18 or newer, or set parm.lldbDap.');
+		throw new Error('Debugging needs lldb-dap. Install LLDB 18 or newer, or set parma.lldbDap.');
 	}
 	return found;
 }

@@ -65,7 +65,7 @@ end;
 var
   G: TGreeter;
 begin
-  G := TGreeter.Create('PARM');
+  G := TGreeter.Create('PARMA');
   try
     WriteLn(G.Greeting);
   finally
