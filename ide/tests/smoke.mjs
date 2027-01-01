@@ -1,5 +1,5 @@
-// Starts a built VS-Pascal with an empty profile and checks it. Usage: node smoke.mjs <app> [screenshot folder]
-// <app> is VSCode-darwin-arm64/VS-Pascal.app or VSCode-linux-x64. Playwright comes from the VS Code source next to it.
+// Starts a built PARMA IDE with an empty profile and checks it. Usage: node smoke.mjs <app> [screenshot folder]
+// <app> is VSCode-darwin-arm64/PARMA IDE.app or VSCode-linux-x64. Playwright comes from the VS Code source next to it.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -32,7 +32,7 @@ assert.ok(testBuild || !mac, 'a Mac build without a certificate is marked as a t
 console.log('ok: only Pascal and the file types the editor needs');
 
 // How it runs
-const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vs-pascal-'));
+const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'parma-ide-'));
 const folder = path.join(temp, 'demo');
 fs.mkdirSync(folder);
 fs.writeFileSync(path.join(folder, 'hello.pas'), `program Hello;
@@ -88,7 +88,7 @@ try {
 		await page.locator('#status\\.editor\\.mode').getByText(language, { exact: true }).waitFor({ timeout: 20000 });
 		console.log(`ok: ${file} opens as ${language}`);
 	};
-	assert.match(await run.evaluate(({ app }) => app.getName()), /VS-Pascal/i);
+	assert.match(await run.evaluate(({ app }) => app.getName()), /PARMA IDE/i);
 
 	if (testBuild) {
 		const [mock, argv] = await run.evaluate(({ app }) => [app.commandLine.hasSwitch('use-mock-keychain'), process.argv]);
@@ -128,7 +128,7 @@ try {
 		await page.waitForTimeout(100);
 		about = await run.evaluate(() => globalThis.about && `${globalThis.about.message}\n${globalThis.about.detail}`);
 	}
-	assert.match(about ?? '', /VS-Pascal[\s\S]*Code - OSS by Microsoft/, 'the About box credits VS Code');
+	assert.match(about ?? '', /PARMA IDE[\s\S]*Code - OSS, by Microsoft[\s\S]*isn't made or endorsed by Microsoft/, 'the About box credits VS Code');
 	console.log('ok: the About box says what it is built on');
 
 	// Without a chosen theme it's the Lisa one, which brings its own lettering for the code
@@ -142,5 +142,28 @@ try {
 	console.log('ok: the Lisa theme is the default, and brings its lettering');
 } finally {
 	await run.close();
+}
+
+// The first start after VS-Pascal, as this was called before
+const home = path.join(temp, 'home');
+const data = path.join(home, mac ? 'Library/Application Support' : '.config');
+const write = (file, value) => {
+	fs.mkdirSync(path.dirname(file), { recursive: true });
+	fs.writeFileSync(file, JSON.stringify(value));
+};
+write(path.join(data, 'VS-Pascal/User/settings.json'), { 'workbench.startupEditor': 'none', 'security.workspace.trust.enabled': false, 'editor.fontSize': 31 });
+const extensions = path.join(home, '.vs-pascal/extensions');
+write(path.join(extensions, 'test.zebra-1.0.0/package.json'), { name: 'zebra', publisher: 'test', version: '1.0.0', engines: { vscode: '*' }, contributes: { languages: [{ id: 'zebra', aliases: ['Zebra'], extensions: ['.zebra'] }] } });
+write(path.join(extensions, 'extensions.json'), [{ identifier: { id: 'test.zebra' }, version: '1.0.0', location: { $mid: 1, path: path.join(extensions, 'test.zebra-1.0.0'), scheme: 'file' }, relativeLocation: 'test.zebra-1.0.0', metadata: {} }]);
+fs.writeFileSync(path.join(folder, 'a.zebra'), 'stripes\n');
+const upgraded = await launch(app, undefined, [folder, path.join(folder, 'a.zebra')], {}, { HOME: home, XDG_CONFIG_HOME: path.join(home, '.config') });
+try {
+	const page = await upgraded.firstWindow();
+	await page.locator('#status\\.editor\\.mode').getByText('Zebra', { exact: true }).waitFor({ timeout: 60000 });
+	await page.waitForFunction(() => getComputedStyle(document.querySelector('.monaco-editor .view-lines')).fontSize === '31px', undefined, { timeout: 20000 });
+	assert.ok(fs.existsSync(path.join(home, '.parma-ide/extensions/test.zebra-1.0.0')) && fs.existsSync(extensions), 'the extensions are copied, not moved');
+	console.log('ok: the settings and extensions of VS-Pascal are copied');
+} finally {
+	await upgraded.close();
 	fs.rmSync(temp, { recursive: true, force: true });
 }

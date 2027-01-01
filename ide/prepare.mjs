@@ -1,4 +1,4 @@
-// Turns a clean checkout of VS Code into VS-Pascal. Usage: node prepare.mjs [folder]
+// Turns a clean checkout of VS Code into PARMA IDE. Usage: node prepare.mjs [folder]
 // The folder is cloned if it doesn't exist. Run it on a clean checkout: it doesn't undo itself.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';

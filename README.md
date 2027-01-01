@@ -1,18 +1,20 @@
 # PARMA IDE
 
+**PARMA IDE is based on the open source project behind Visual Studio Code (Code - OSS, by Microsoft and contributors). It isn't made or endorsed by Microsoft.**
+
 An IDE for Pascal, made by joining open source projects: the editor from VS Code's source, the PARMA compiler (Pascal for ARM And Others, a branch of Free Pascal), and the form designer from Lazarus. [CREDITS.md](CREDITS.md) lists them with their licences.
 
 | Phase | What | State |
 |---|---|---|
-| 1. `vs-pascal` | VS Code's open source build, for Pascal only | Works |
+| 1. `ide` | VS Code's open source build, for Pascal only | Works |
 | 2 | Build, run, debug and completion with PARMA | In progress |
 | 3 | The Lazarus form designer, in step with the editor | Planned |
 
-"VS-Pascal" is a working name. It needs another one before a public release, because "VS" is associated with Microsoft's products.
+PARMA IDE was called VS-Pascal until January 2027. On its first start it copies the settings, extensions and unsaved files of VS-Pascal, and leaves the old folders as they are.
 
-## vs-pascal
+## ide
 
-`vs-pascal/` holds only our changes, not a copy of VS Code, so that taking in a new version stays easy.
+`ide/` holds only our changes, not a copy of VS Code, so that taking in a new version stays easy.
 
 - `build.sh` fetches VS Code and Node.js, applies the changes and builds the app for this computer, a Mac or Linux. It needs git, Python 3, a C++ compiler and about 15 GB. On a Mac, get the compiler with `xcode-select --install`.
   Run it again after a change here, and it starts from clean source. That undoes edits made by hand in `build/vscode`.
@@ -45,7 +47,7 @@ The paths in it are relative to that folder. `source` holds `rtl` and `packages`
 
 F5 debugs, Ctrl+F5 runs, and Cmd+Shift+B (Ctrl+Shift+B on Linux) builds. That is the program in the active editor, or the Lazarus project (`.lpi`) or program that the active unit belongs to. Compiled units go to `lib/`, apart for debug and release.
 
-- It looks like the Apple Lisa, with lettering drawn for it in the Lisa's style (`vs-pascal/lisa`). That's a theme called Lisa, and VS Code's own themes are still there: Preferences > Theme > Color Theme.
+- It looks like the Apple Lisa, with lettering drawn for it in the Lisa's style (`ide/lisa`). That's a theme called Lisa, and VS Code's own themes are still there: Preferences > Theme > Color Theme.
 - A new folder opens in Restricted Mode, as in VS Code. Building or running asks to trust it.
 - From a project it takes the main file, output, search folders, language mode and custom options of its first build mode.
 - A project that uses Lazarus packages is built by Lazarus's `lazbuild` with Lazarus's own compiler, not PARMA: building those packages with PARMA would replace the ones that Lazarus needs. That includes projects with forms.

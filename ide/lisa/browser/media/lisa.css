@@ -30,7 +30,7 @@
 	font-family: var(--lisa-font) !important;
 
 	/* Lettering. The fonts are drawn in pixels, for one size. */
-	:is(.part, .quick-input-widget, .context-view, .notifications-toasts, .notifications-center, .monaco-dialog-box, .monaco-hover, .debug-toolbar, .monaco-menu, .suggest-widget) :not(.codicon, .codicon *, .view-lines *, .margin *, .xterm *, .view-line *, .monaco-editor .inputarea) {
+	:is(.part, .quick-input-widget, .context-view, .notifications-toasts, .notifications-center, .monaco-dialog-box, .monaco-hover, .debug-toolbar, .monaco-menu, .suggest-widget) :not(.codicon, .codicon *, .view-lines, .view-lines *, .margin, .margin *, .xterm *, .view-line *, .monaco-editor .inputarea) {
 		font-family: var(--lisa-font);
 		font-size: 13px !important;
 		letter-spacing: 0 !important;

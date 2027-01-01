@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws VS-Pascal's icon into resources/, laid out like the VS Code source. Needs Pillow."""
+"""Draws PARMA IDE's icon into resources/, laid out like the VS Code source. Needs Pillow."""
 from pathlib import Path
 from PIL import Image, ImageDraw
 

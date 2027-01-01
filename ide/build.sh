@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds VS-Pascal for this computer. Usage: ./build.sh [folder for the VS Code source]
+# Builds PARMA IDE for this computer. Usage: ./build.sh [folder for the VS Code source]
 # Needs git, Python 3 and a C++ compiler (on a Mac: xcode-select --install). It fetches the right
 # Node.js itself, into the build folder. The app ends up next to the VS Code source.
 set -euo pipefail
@@ -32,8 +32,9 @@ mkdir -p "$work/bin"; corepack enable --install-directory "$work/bin" pnpm; expo
 
 # Prepare the source again whenever something in this folder has changed. The stamp shows that this script made
 # the changes in there, so it can undo them. Source that was changed any other way is left alone.
-stamp=$src/.build/vs-pascal.stamp
-recipe=$(cd "$here/.." && { cat CREDITS.md; find vs-pascal -type f ! -path 'vs-pascal/tests/*' ! -name .DS_Store | LC_ALL=C sort | while read -r f; do echo "$f"; cat "$f"; done; } | openssl dgst -sha256 | awk '{ print $NF }')
+stamp=$src/.build/parma-ide.stamp
+if [ -f "$src/.build/vs-pascal.stamp" ]; then mv "$src/.build/vs-pascal.stamp" "$stamp"; fi # its name before
+recipe=$(cd "$here/.." && { cat CREDITS.md; find ide -type f ! -path 'ide/tests/*' ! -name .DS_Store | LC_ALL=C sort | while read -r f; do echo "$f"; cat "$f"; done; } | openssl dgst -sha256 | awk '{ print $NF }')
 if [ ! -f "$stamp" ] || [ "$(cat "$stamp")" != "$recipe" ]; then
 	if [ -f "$stamp" ]; then git -C "$src" reset -q --hard; git -C "$src" clean -qfd; fi
 	node "$here/prepare.mjs" "$src"
@@ -54,5 +55,5 @@ if [ -x "$pasls/pasls" ]; then mkdir -p extensions/parma/bin; cp "$pasls/pasls" 
 
 pnpm run gulp "vscode-$os-$arch-min"
 # Without this only the program inside is signed, and macOS sees a damaged app
-if [ "$os" = darwin ]; then codesign --force --deep --sign - "$work/VSCode-$os-$arch/VS-Pascal.app"; fi
+if [ "$os" = darwin ]; then codesign --force --deep --sign - "$work/VSCode-$os-$arch/PARMA IDE.app"; fi
 echo "Built $work/VSCode-$os-$arch"

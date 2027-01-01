@@ -205,7 +205,7 @@ export class PascalDebugAdapter {
 
 	/** Opens a terminal, and returns the name of its device. */
 	private async openTerminal(cwd: string): Promise<string> {
-		const file = path.join(await fs.promises.mkdtemp(path.join(os.tmpdir(), 'vs-pascal-')), 'terminal');
+		const file = path.join(await fs.promises.mkdtemp(path.join(os.tmpdir(), 'parma-ide-')), 'terminal');
 		this.terminal = file;
 		this.send({ seq: terminalRequest, type: 'request', command: 'runInTerminal', arguments: { kind: 'integrated', title: 'Debug', cwd, args: ['/bin/sh', terminalScript, file] } });
 		for (const end = Date.now() + 20_000; Date.now() < end && !this.ended && !this.terminalFailed;) {

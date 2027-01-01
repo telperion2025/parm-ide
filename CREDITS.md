@@ -1,19 +1,19 @@
 # What this is built on
 
-This IDE is a merger of open source projects. Each part keeps its own licence.
+PARMA IDE is a merger of open source projects, and is based on the one behind Visual Studio Code. It isn't made or endorsed by Microsoft. Each part keeps its own licence.
 
 ## In the app now
 
 | Project | What it does here | Licence |
 |---|---|---|
-| [Code - OSS](https://github.com/microsoft/vscode), by Microsoft and contributors | The editor. VS-Pascal is this source with the changes in `vs-pascal/` | MIT |
+| [Code - OSS](https://github.com/microsoft/vscode), by Microsoft and contributors | The editor. PARMA IDE is this source with the changes in `ide/` | MIT |
 | [Electron](https://github.com/electron/electron), with Chromium and Node.js | Runs the editor as a desktop app | MIT, BSD and others |
-| [Pascal Language Server](https://github.com/castle-engine/pascal-language-server), by Philip Zander, the Castle Game Engine team and others | Completion and navigation. A separate program that the editor starts, with the changes in `vs-pascal/pasls.patch` | GPL 3 |
+| [Pascal Language Server](https://github.com/castle-engine/pascal-language-server), by Philip Zander, the Castle Game Engine team and others | Completion and navigation. A separate program that the editor starts, with the changes in `ide/pasls.patch` | GPL 3 |
 | [Lazarus](https://www.lazarus-ide.org)'s CodeTools and LazUtils, inside that program | Understand Pascal code | GPL 2 or later, and LGPL 2 with a linking exception |
 | [vscode-languageserver-node](https://github.com/microsoft/vscode-languageserver-node), by Microsoft | Connects the editor to that program | MIT |
 | Pascal language support, building, running and debugging, icon and build recipe, from this repository | Colours, snippets, file types, name, connection to the compiler and debugger | MIT |
 
-`vs-pascal/pasls.json` in this repository names the exact sources of the language server, and `vs-pascal/pasls.sh` builds it from them.
+`ide/pasls.json` in this repository names the exact sources of the language server, and `ide/pasls.sh` builds it from them.
 
 The app also contains `LICENSE.txt` (the MIT licence of Code - OSS) and `ThirdPartyNotices.txt`, which lists the smaller parts of the editor.
 
@@ -31,4 +31,4 @@ The linking exception lets you distribute programs made with the Free Pascal and
 
 ## Names
 
-Visual Studio Code and its logo are trademarks of Microsoft. This project isn't made or endorsed by Microsoft, and doesn't use its logo or its extension marketplace. Extensions come from [Open VSX](https://open-vsx.org).
+Visual Studio Code and its logo are trademarks of Microsoft. PARMA IDE doesn't use its logo or its extension marketplace. Extensions come from [Open VSX](https://open-vsx.org).
