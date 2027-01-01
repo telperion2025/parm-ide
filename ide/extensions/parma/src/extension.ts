@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Andrew Christison. MIT licence, see LICENSE.
 import path from 'node:path';
 import * as vscode from 'vscode';
 import { build, BuildTaskProvider, currentMode, run, selectProgram } from './build';

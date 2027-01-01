@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Andrew Christison. MIT licence, see LICENSE.
 // Measures how long a built PARMA IDE takes to start, and to show what is typed, with a large Pascal file open.
 // Usage: node speed.mjs <app> [folder to open]
 import fs from 'node:fs';

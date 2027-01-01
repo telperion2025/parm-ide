@@ -54,3 +54,7 @@ F5 debugs, Ctrl+F5 runs, and Cmd+Shift+B (Ctrl+Shift+B on Linux) builds. That is
 - Debugging uses LLDB, which has no Pascal support of its own. `debugAdapter.ts` puts names, strings, arrays, sets and expressions into Pascal, partly by looking up declarations in the source.
 
 To move to a new VS Code, change the tag and commit in `upstream.json`, delete `build/vscode` and run `build.sh`.
+
+## Licence
+
+Copyright (c) 2026 Andrew Christison, under the MIT licence: see [LICENSE](LICENSE). What it is built on keeps its own licences: see [CREDITS.md](CREDITS.md).

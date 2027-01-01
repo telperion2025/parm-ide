@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Andrew Christison. MIT licence, see LICENSE.
 // Finds and starts a built PARMA IDE, for the tests. Playwright comes from the VS Code source next to the app.
 import fs from 'node:fs';
 import { createRequire } from 'node:module';

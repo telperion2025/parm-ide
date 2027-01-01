@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Andrew Christison. MIT licence, see LICENSE.
 // Builds, runs and debugs Pascal in a built PARMA IDE, like a user would. Needs PARMA, see the setting parma.path.
 // Usage: node pascal.mjs <app> [screenshot folder]
 import assert from 'node:assert/strict';
