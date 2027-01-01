@@ -122,6 +122,9 @@
 	.monaco-count-badge, .debug-pane :is(.line-number, .file, .file-name, .file-path, .load-all, .show-more, .stack-frame, .state.label) { opacity: 1 !important; }
 	.debug-pane .monaco-list-row:not(.selected) :is(.file, .file-name, .file-path, .load-all, .state.label) { color: #000 !important; }
 
+	/* Words beside the threads, such as Paused, which are made as badges */
+	.debug-pane .state.label { background: none !important; }
+
 	/* Buttons are the only round things */
 	.monaco-button { border: 1px solid #000 !important; border-radius: 6px !important; }
 	.monaco-action-bar .action-label.extension-action.label { border: 1px solid #000 !important; border-radius: 6px !important; padding: 0 5px; font-size: 13px !important; }

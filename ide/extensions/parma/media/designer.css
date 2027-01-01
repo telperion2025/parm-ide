@@ -117,3 +117,6 @@ body[data-vscode-theme-id='Lisa'] :is(.popup, dialog) { box-shadow: 2px 2px 0 #0
 body[data-vscode-theme-id='Lisa'] .dim { opacity: 1; }
 body[data-vscode-theme-id='Lisa'] .node .dim::before { content: '· '; }
 @media (max-width: 900px) { body { grid-template-columns: 150px minmax(0, 1fr) 250px; } }
+body[data-vscode-theme-id='Lisa'] :is(.box, .handle, .marquee, .part.on) { border-color: #000; }
+body[data-vscode-theme-id='Lisa'] .part.on { box-shadow: 0 0 0 1px #000; }
+body[data-vscode-theme-id='Lisa'] .size { background: #000; border-radius: 0; }
