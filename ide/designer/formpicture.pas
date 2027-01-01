@@ -40,6 +40,7 @@ function DrawForm(Form: TWinControl; out Scale: Double): TBytes;
 var
   View: NSView;
   Picture: NSBitmapImageRep;
+  Former: NSAppearance;
   Data: NSData;
   Area: NSRect;
 begin
@@ -51,6 +52,15 @@ begin
     raise Exception.Create('macOS gave no picture of the form');
   View.cacheDisplayInRect_toBitmapImageRep(Area, Picture);
   Scale := Picture.pixelsWide / Area.size.width;
+  // The window paints the background, not the view, and it is dark when the Mac is
+  Former := NSAppearance.currentAppearance;
+  NSGraphicsContext.classSaveGraphicsState;
+  NSAppearance.setCurrentAppearance(View.effectiveAppearance);
+  NSGraphicsContext.setCurrentContext(NSGraphicsContext.graphicsContextWithBitmapImageRep(Picture));
+  View.window.backgroundColor.set_;
+  NSRectFillUsingOperation(NSMakeRect(0, 0, Area.size.width, Area.size.height), NSCompositeDestinationOver);
+  NSGraphicsContext.classRestoreGraphicsState;
+  NSAppearance.setCurrentAppearance(Former);
   Data := Picture.representationUsingType_properties(NSPNGFileType, NSDictionary.dictionary);
   SetLength(Result, Data.length);
   Data.getBytes_length(@Result[0], Data.length);

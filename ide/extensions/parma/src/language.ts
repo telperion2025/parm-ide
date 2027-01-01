@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import * as vscode from 'vscode';
-import { LanguageClient } from 'vscode-languageclient/node';
+import { LanguageClient, RevealOutputChannelOn } from 'vscode-languageclient/node';
 import { findProgram } from './build';
 import { Lazarus } from './lazarus';
 import { readProgram } from './project';
@@ -49,9 +49,10 @@ export class PascalLanguage implements vscode.Disposable {
 		this.client = new LanguageClient('parma', 'Pascal Code Completion', { command: server, options: { cwd: storage, env } }, {
 			documentSelector: [{ language: 'pascal', scheme: 'file' }],
 			outputChannel: this.output,
+			// Code that is half typed is no reason for a message on the screen. If the server can't run, that still gives one.
+			revealOutputChannelOn: RevealOutputChannelOn.Never,
 			initializationOptions: {
 				projectSearchPaths: searchPaths,
-				// Code that is half typed is no reason for a message on the screen
 				syntaxErrorReportingMode: 2
 			}
 		});

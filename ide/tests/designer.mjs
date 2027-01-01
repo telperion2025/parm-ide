@@ -19,9 +19,10 @@ const key = app.mac ? 'Meta' : 'Control';
 
 const storage = path.join(temp, 'user', 'User', 'globalStorage', 'parma.parma');
 if (process.env.PARMA_LAZARUS) {
-	fs.mkdirSync(storage, { recursive: true });
+	// Not the folder 'lazarus' in it: the extension removes that before it unpacks the controls, and then the link is gone
+	fs.mkdirSync(path.dirname(storage), { recursive: true });
 	fs.mkdirSync(path.resolve(process.env.PARMA_LAZARUS), { recursive: true });
-	fs.symlinkSync(path.resolve(process.env.PARMA_LAZARUS), path.join(storage, 'lazarus'));
+	fs.symlinkSync(path.resolve(process.env.PARMA_LAZARUS), storage);
 }
 
 const run = await launch(app, temp, [], { 'terminal.integrated.gpuAcceleration': 'off', 'workbench.secondarySideBar.defaultVisibility': 'hidden' });
@@ -188,6 +189,8 @@ try {
 	await check('a double-click writes an event, with completion for the controls', async () => {
 		await node('Button1').dblclick();
 		await tab('unit1.pas');
+		// The editor closes brackets once it has looked at the code above, and nothing on the page says when it has
+		await page.waitForTimeout(500);
 		await page.keyboard.type('Memo1.Lines.Add(\'Hello, \' + Edit1.Te');
 		await page.locator('.suggest-widget.visible .monaco-list-row', { hasText: /^Text/ }).first().waitFor();
 		await page.keyboard.press('Escape');
