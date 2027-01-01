@@ -145,7 +145,8 @@ try {
 }
 
 // The first start after VS-Pascal, as this was called before
-const home = path.join(temp, 'home');
+// Short, because macOS allows only 103 characters for the path of the app's socket in there
+const home = fs.mkdtempSync(path.join(fs.realpathSync('/tmp'), 'home-'));
 const data = path.join(home, mac ? 'Library/Application Support' : '.config');
 const write = (file, value) => {
 	fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -166,4 +167,5 @@ try {
 } finally {
 	await upgraded.close();
 	fs.rmSync(temp, { recursive: true, force: true });
+	fs.rmSync(home, { recursive: true, force: true });
 }
