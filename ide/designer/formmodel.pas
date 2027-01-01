@@ -9,7 +9,7 @@ unit FormModel;
 interface
 
 uses
-  Classes, SysUtils, TypInfo, Contnrs, fpjson, FormText,
+  Classes, SysUtils, TypInfo, Contnrs, process, fpjson, FormText,
   LResources, LCLType, LCLIntf, Graphics, Controls, Forms, Menus, ComCtrls, ExtCtrls, StdCtrls, ActnList,
   LazarusPackageIntf, RegisterLCL, PropEdits, GraphPropEdits, FormEditingIntf, PropEditUtils;
 
@@ -223,6 +223,12 @@ begin
   FWarnings.Clear;
 end;
 
+{ A process that is active would run its program when the form is opened }
+procedure KeepStill(Node: TFormNode);
+begin
+  Node.DeleteProp('Active');
+end;
+
 { Lazarus's classes that are in no package the designer has are only boxes }
 procedure TFormModel.AddStand(Node: TFormNode);
 const
@@ -238,6 +244,8 @@ begin
     Found := GetClass(Child.ClassTitle);
     if (Child.Kind = 'object') and (Found <> nil) and Found.InheritsFrom(TComponent) then
     begin
+      if Found.InheritsFrom(TProcess) then
+        KeepStill(Child);
       AddStand(Child);
       Continue;
     end;
@@ -602,7 +610,11 @@ end;
 
 procedure TFormModel.AddEditor(Prop: TPropertyEditor);
 begin
-  FEditors.Add(Prop);
+  // see KeepStill
+  if (Prop.GetComponent(0) is TProcess) and SameText(Prop.GetName, 'Active') then
+    Prop.Free
+  else
+    FEditors.Add(Prop);
 end;
 
 function TFormModel.EditorsOf(Items: TPersistentSelectionList): TFPObjectList;

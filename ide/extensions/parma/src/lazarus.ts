@@ -1,36 +1,36 @@
+import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { promisify } from 'node:util';
 import type * as vscode from 'vscode';
-import { isExecutable } from './toolchain';
 
 /**
- * Lazarus's controls and lazbuild come with PARMA IDE as source (see ide/designer.sh). Building changes that
- * folder, and the app itself has to stay as it is. So this works on a copy among the extension's own files.
- * A Lazarus that the user has installed isn't touched.
+ * Lazarus's controls, as source, and lazbuild come with PARMA IDE in an archive (see ide/designer.sh). It is
+ * unpacked among the extension's own files, and compiled there. A Lazarus that the user has installed isn't touched.
  */
 export class Lazarus {
 	/** The one in this app, if it has one. */
 	static own: Lazarus | undefined;
 
 	static find(context: vscode.ExtensionContext): void {
-		const shipped = path.join(context.extensionPath, 'bin', 'lazarus');
-		if (isExecutable(path.join(shipped, 'lazbuild'))) {
-			Lazarus.own = new Lazarus(shipped, path.join(context.globalStorageUri.fsPath, 'lazarus'));
+		const shipped = path.join(context.extensionPath, 'bin');
+		const about = path.join(shipped, 'lazarus.json');
+		if (fs.existsSync(about)) {
+			Lazarus.own = new Lazarus(path.join(shipped, 'lazarus.tar.gz'), JSON.parse(fs.readFileSync(about, 'utf8')), path.join(context.globalStorageUri.fsPath, 'lazarus'));
 		}
 	}
 
 	private readonly packages: Set<string>;
-	private copying: Promise<void> | undefined;
-	/** The copy that is built in. */
+	private unpacking: Promise<void> | undefined;
+	/** Where it is, after `prepare`. */
 	readonly folder: string;
 	/** lazbuild's settings */
 	readonly settings: string;
 
-	private constructor(readonly source: string, private readonly home: string) {
-		const version = fs.readFileSync(path.join(source, 'version.txt'), 'utf8').trim();
-		this.folder = path.join(home, version);
+	private constructor(private readonly archive: string, about: { version: string; packages: string[] }, private readonly home: string) {
+		this.folder = path.join(home, about.version);
 		this.settings = path.join(home, 'settings');
-		this.packages = new Set(fs.readFileSync(path.join(source, 'packages.txt'), 'utf8').toLowerCase().split('\n').filter(Boolean));
+		this.packages = new Set(about.packages.map(name => name.toLowerCase()));
 	}
 
 	/** Those of the packages that aren't in PARMA IDE. */
@@ -49,23 +49,23 @@ export class Lazarus {
 		return process.platform === 'darwin' ? 'cocoa' : 'qt5';
 	}
 
-	/** Makes the copy, if it isn't there. */
+	/** Unpacks it, if it isn't there. */
 	prepare(): Promise<void> {
-		return this.copying ??= this.copy().catch(error => {
-			this.copying = undefined;
+		return this.unpacking ??= this.unpack().catch(error => {
+			this.unpacking = undefined;
 			throw error;
 		});
 	}
 
-	private async copy(): Promise<void> {
+	private async unpack(): Promise<void> {
 		if (fs.existsSync(this.folder)) {
 			return;
 		}
 		// Those of earlier versions of the app
 		await fs.promises.rm(this.home, { recursive: true, force: true });
 		const temporary = `${this.folder}-${process.pid}`;
-		await fs.promises.mkdir(this.home, { recursive: true });
-		await fs.promises.cp(this.source, temporary, { recursive: true, mode: fs.constants.COPYFILE_FICLONE, preserveTimestamps: true });
+		await fs.promises.mkdir(temporary, { recursive: true });
+		await promisify(execFile)('tar', ['xzf', this.archive, '-C', temporary]);
 		await fs.promises.rename(temporary, this.folder);
 	}
 }

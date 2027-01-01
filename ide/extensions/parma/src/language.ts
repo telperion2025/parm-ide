@@ -27,11 +27,16 @@ export class PascalLanguage implements vscode.Disposable {
 		}
 		// Folders that a project says it uses, besides the ones inside this folder
 		let searchPaths = '';
+		let lazarus = '';
 		try {
 			const program = compiler && await findProgramQuietly();
 			const root = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? '';
 			// One on a line, seen from the folder that is open
 			searchPaths = program ? readProgram(program, compiler).options.filter(option => /^-F[ui]/.test(option)).map(option => path.relative(root, option.slice(3))).join('\n') : '';
+			if (Lazarus.own && program && readProgram(program, compiler).packages.length) {
+				await Lazarus.own.prepare();
+				lazarus = Lazarus.own.folder;
+			}
 		} catch (error) {
 			this.output.info(`The project can't be read: ${error.message}`);
 		}
@@ -40,7 +45,7 @@ export class PascalLanguage implements vscode.Disposable {
 		await fs.promises.mkdir(storage, { recursive: true });
 
 		// It takes these as options too, but then it can't handle a full path
-		const env = { ...process.env, PP: compiler?.path ?? '', FPCDIR: sources ?? '', FPCTARGET: compiler?.os ?? '', FPCTARGETCPU: compiler?.cpu ?? '', ...Lazarus.own && { LAZARUSDIR: Lazarus.own.source } };
+		const env = { ...process.env, PP: compiler?.path ?? '', FPCDIR: sources ?? '', FPCTARGET: compiler?.os ?? '', FPCTARGETCPU: compiler?.cpu ?? '', ...lazarus && { LAZARUSDIR: lazarus } };
 		this.client = new LanguageClient('parma', 'Pascal Code Completion', { command: server, options: { cwd: storage, env } }, {
 			documentSelector: [{ language: 'pascal', scheme: 'file' }],
 			outputChannel: this.output,

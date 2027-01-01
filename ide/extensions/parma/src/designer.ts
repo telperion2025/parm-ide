@@ -190,7 +190,7 @@ class FormView {
 				return this.change(method, { value: '', ...parameters });
 			}
 			case 'showCode': return this.showCode(parameters.line, parameters.column);
-			case 'showText': return vscode.commands.executeCommand('vscode.openWith', this.document.uri, 'default');
+			case 'showText': return vscode.commands.executeCommand('workbench.action.toggleEditorType');
 			default: return this.change(method, parameters);
 		}
 	}
@@ -298,6 +298,14 @@ export class FormDesigner implements vscode.CustomTextEditorProvider {
 		const media = vscode.Uri.joinPath(this.context.extensionUri, 'media');
 		const webview = panel.webview;
 		webview.options = { enableScripts: true, localResourceRoots: [media] };
+		if (!vscode.workspace.isTrusted) {
+			// The form is made with real controls, out of whatever the file says
+			webview.html = `<p>The form designer needs a folder that you trust. You can still open this file as text: right-click its tab and choose Reopen Editor With.</p>`;
+			const granted = vscode.workspace.onDidGrantWorkspaceTrust(() => this.resolveCustomTextEditor(document, panel));
+			panel.onDidDispose(() => granted.dispose());
+			void vscode.workspace.requestWorkspaceTrust({ message: 'The form designer makes the controls that are in the files of this folder.' });
+			return;
+		}
 		const program = DesignHelper.find(this.context);
 		if (!program) {
 			webview.html = `<p>This build of the app has no form designer.</p><p>You can still open ${path.basename(document.uri.fsPath).replace(/[<&]/g, '')} as text: right-click its tab and choose Reopen Editor With.</p>`;

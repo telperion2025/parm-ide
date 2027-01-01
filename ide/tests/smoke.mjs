@@ -77,8 +77,9 @@ fs.writeFileSync(path.join(folder, 'unit1.lfm'), "object Form1: TForm1\n  Left =
 fs.writeFileSync(path.join(folder, 'project1.lpi'), '<?xml version="1.0" encoding="UTF-8"?>\n<CONFIG/>\n');
 fs.writeFileSync(path.join(folder, 'script.py'), 'def f():\n    return 1\n');
 
-// The Lisa theme has few colours, so look at Pascal's with another one first
-const run = await launch(app, temp, folder, { 'workbench.colorTheme': 'Dark 2026' });
+// The Lisa theme has few colours, so look at Pascal's with another one first. Forms open as text here,
+// designer.mjs tests the designer.
+const run = await launch(app, temp, folder, { 'workbench.colorTheme': 'Dark 2026', 'workbench.editorAssociations': { '*.lfm': 'default' } });
 try {
 	const page = await run.firstWindow();
 	await page.waitForSelector('.monaco-workbench .statusbar', { timeout: 60000 });

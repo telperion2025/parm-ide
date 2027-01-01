@@ -211,6 +211,8 @@ export function registerForms(context: vscode.ExtensionContext): vscode.Disposab
 	}
 	return vscode.Disposable.from(
 		vscode.window.registerCustomEditorProvider(FormDesigner.type, new FormDesigner(context), { webviewOptions: { retainContextWhenHidden: true } }),
+		// In place of the text
+		vscode.commands.registerCommand('parma.showForm', () => vscode.commands.executeCommand('workbench.action.toggleEditorType')),
 		command('parma.newWindowProgram', newWindowProgram),
 		command('parma.newForm', newForm));
 }

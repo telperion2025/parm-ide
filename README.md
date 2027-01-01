@@ -52,7 +52,7 @@ F5 debugs, Ctrl+F5 runs, and Cmd+Shift+B (Ctrl+Shift+B on Linux) builds. That is
 - It looks like the Apple Lisa, with lettering drawn for it in the Lisa's style (`ide/lisa`). That's a theme called Lisa, and VS Code's own themes are still there: Preferences > Theme > Color Theme.
 - A new folder opens in Restricted Mode, as in VS Code. Building or running asks to trust it.
 - From a project it takes the main file, output, search folders, language mode and custom options of its first build mode.
-- A project with forms, or with other Lazarus packages that come with PARMA IDE, is built by the `lazbuild` in the app with PARMA. Lazarus doesn't have to be installed. The first time it compiles Lazarus's controls, which takes a few minutes. They take about 150 MB, and go in the extension's storage (`User/globalStorage/parma.parma/lazarus` in the settings folder), not in the app.
+- A project with forms, or with other Lazarus packages that come with PARMA IDE, is built by the `lazbuild` in the app with PARMA. Lazarus doesn't have to be installed. The first time it compiles Lazarus's controls, which takes a few minutes. They take about 200 MB, and go in the extension's storage (`User/globalStorage/parma.parma/lazarus` in the settings folder), not in the app.
 - A project that needs other packages is built by the Lazarus that is installed, with its own compiler: building those packages with PARMA would replace the ones that Lazarus needs. The setting `parma.lazbuild` chooses that for every project with packages.
 - Debugging uses LLDB, which has no Pascal support of its own. `debugAdapter.ts` puts names, strings, arrays, sets and expressions into Pascal, partly by looking up declarations in the source.
 

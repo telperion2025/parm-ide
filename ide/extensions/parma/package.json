@@ -16,7 +16,7 @@
 		"virtualWorkspaces": false,
 		"untrustedWorkspaces": {
 			"supported": "limited",
-			"description": "Building and running a program needs a folder you trust. PARMA IDE asks for that when you run."
+			"description": "Building and running a program, and designing a form, needs a folder you trust. PARMA IDE asks for that when you run."
 		}
 	},
 	"enabledApiProposals": [
@@ -70,6 +70,12 @@
 				"icon": "$(browser)"
 			},
 			{
+				"command": "parma.showForm",
+				"title": "Show in Form Designer",
+				"category": "Pascal",
+				"icon": "$(window)"
+			},
+			{
 				"command": "parma.selectMode",
 				"title": "Choose Debug or Release",
 				"category": "Pascal"
@@ -103,6 +109,13 @@
 					"group": "navigation@2"
 				}
 			],
+			"editor/title": [
+				{
+					"command": "parma.showForm",
+					"when": "resourceExtname == .lfm && resourceScheme == file && activeCustomEditorId != 'parma.formDesigner'",
+					"group": "navigation"
+				}
+			],
 			"file/newFile": [
 				{
 					"command": "parma.newWindowProgram",
@@ -118,6 +131,10 @@
 				{
 					"command": "parma.newForm",
 					"when": "workspaceFolderCount > 0"
+				},
+				{
+					"command": "parma.showForm",
+					"when": "resourceExtname == .lfm"
 				}
 			]
 		},

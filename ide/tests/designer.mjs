@@ -139,6 +139,14 @@ try {
 		await save(() => /Caption = 'Greet'/.test(read('unit1.lfm')) && /Caption = 'Greeter'/.test(read('unit1.lfm')));
 	});
 
+	await check('the form file shows as text, and as a form again', async () => {
+		await form.getByText('Form as Text').click();
+		const text = page.locator('.monaco-editor .view-lines').first();
+		await text.getByText('Greeter').first().waitFor();
+		await page.getByRole('button', { name: 'Show in Form Designer' }).first().click();
+		await findDesigner('Form1');
+	});
+
 	await check('undo and redo take the code along', async () => {
 		const before = read('unit1.pas'), all = await names();
 		await form.locator('#canvas').focus();
