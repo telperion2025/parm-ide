@@ -49,8 +49,8 @@ if [ ! -x "$pasls/pasls" ] || [ "$(cat "$pasls/stamp" 2>/dev/null)" != "$want" ]
 	code=0; "$here/pasls.sh" "$pasls" "$pasls/pasls" || code=$?
 	case $code in 0) echo "$want" > "$pasls/stamp";; 3) echo "Building without code completion" >&2;; *) exit $code;; esac
 fi
-rm -rf extensions/parm/bin
-if [ -x "$pasls/pasls" ]; then mkdir -p extensions/parm/bin; cp "$pasls/pasls" "$pasls/pasls-COPYING.txt" extensions/parm/bin/; fi
+rm -rf extensions/parma/bin
+if [ -x "$pasls/pasls" ]; then mkdir -p extensions/parma/bin; cp "$pasls/pasls" "$pasls/pasls-COPYING.txt" extensions/parma/bin/; fi
 
 pnpm run gulp "vscode-$os-$arch-min"
 # Without this only the program inside is signed, and macOS sees a damaged app

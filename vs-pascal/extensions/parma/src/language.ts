@@ -4,7 +4,7 @@ import * as vscode from 'vscode';
 import { LanguageClient } from 'vscode-languageclient/node';
 import { findProgram } from './build';
 import { readProgram } from './project';
-import { findCompiler, isExecutable } from './toolchain';
+import { findCompiler, isExecutable, readSetting } from './toolchain';
 
 /** Runs the Pascal Language Server, a separate program that knows the code. */
 export class PascalLanguage implements vscode.Disposable {
@@ -14,14 +14,13 @@ export class PascalLanguage implements vscode.Disposable {
 	constructor(private readonly context: vscode.ExtensionContext) { }
 
 	async start(): Promise<void> {
-		const settings = vscode.workspace.getConfiguration('parm');
-		const server = settings.get<string>('languageServer.path') || path.join(this.context.extensionPath, 'bin', process.platform === 'win32' ? 'pasls.exe' : 'pasls');
+		const server = readSetting('languageServer.path', '') || path.join(this.context.extensionPath, 'bin', process.platform === 'win32' ? 'pasls.exe' : 'pasls');
 		if (!isExecutable(server)) {
 			this.output.info(`There is no language server at ${server}, so there is no code completion.`);
 			return;
 		}
 		const compiler = await findCompiler();
-		const sources = settings.get<string>('languageServer.sources') || compiler?.sources;
+		const sources = readSetting('languageServer.sources', '') || compiler?.sources;
 		if (!compiler || !sources) {
 			this.output.info(compiler ? `The library sources of ${compiler.name} aren't installed, so completion only knows this folder.` : 'There is no compiler, so completion only knows this folder.');
 		}
@@ -41,7 +40,7 @@ export class PascalLanguage implements vscode.Disposable {
 
 		// It takes these as options too, but then it can't handle a full path
 		const env = { ...process.env, PP: compiler?.path ?? '', FPCDIR: sources ?? '', FPCTARGET: compiler?.os ?? '', FPCTARGETCPU: compiler?.cpu ?? '' };
-		this.client = new LanguageClient('parm', 'Pascal Code Completion', { command: server, options: { cwd: storage, env } }, {
+		this.client = new LanguageClient('parma', 'Pascal Code Completion', { command: server, options: { cwd: storage, env } }, {
 			documentSelector: [{ language: 'pascal', scheme: 'file' }],
 			outputChannel: this.output,
 			initializationOptions: {
@@ -74,5 +73,5 @@ async function findProgramQuietly(): Promise<string | undefined> {
 	const folder = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
 	// Not with findFiles: that goes through all the folders below, which takes long in a large one
 	const projects = folder ? (await fs.promises.readdir(folder)).filter(name => /\.lpi$/i.test(name)) : [];
-	return projects.length === 1 || vscode.workspace.getConfiguration('parm').get('program') ? findProgram(projects[0] ? vscode.Uri.file(path.join(folder!, projects[0])) : undefined) : undefined;
+	return projects.length === 1 || readSetting('program', '') ? findProgram(projects[0] ? vscode.Uri.file(path.join(folder!, projects[0])) : undefined) : undefined;
 }

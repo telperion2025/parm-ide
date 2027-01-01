@@ -1,15 +1,16 @@
 #!/bin/bash
 # Builds the Pascal Language Server, which does the code completion. It is a separate program (GPL 3),
 # made of the sources in pasls.json. Usage: pasls.sh <work folder> <program to make>
-# Compiles with PARM: $PARM_HOME, ~/.parm or /usr/local/parm. Without that, with the fpc on the path.
+# Compiles with PARMA: $PARMA_HOME, ~/.parma or /usr/local/parma. The same with parm, its old
+# name. Without those, with the fpc on the path.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); mkdir -p "$1" "$(dirname "$2")"; work=$(cd "$1" && pwd); out=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")
 fpc=
-for folder in ${PARM_HOME:+"$PARM_HOME"} "$HOME/.parm" /usr/local/parm; do
+for folder in ${PARMA_HOME:+"$PARMA_HOME"} "$HOME/.parma" /usr/local/parma ${PARM_HOME:+"$PARM_HOME"} "$HOME/.parm" /usr/local/parm; do
 	if [ -z "$fpc" ] && [ -x "$folder/bin/fpc" ]; then fpc=$folder/bin/fpc; fi
 done
 fpc=${fpc:-$(command -v fpc || true)}
-[ -n "$fpc" ] || { echo "pasls: there is no PARM or Free Pascal here to build it with" >&2; exit 3; }
+[ -n "$fpc" ] || { echo "pasls: there is no PARMA or Free Pascal here to build it with" >&2; exit 3; }
 
 # field <server or lazarus> <repository or commit>
 field() { sed -n "/\"$1\"/,/}/s/.*\"$2\": \"\(.*\)\".*/\1/p" "$here/pasls.json"; }

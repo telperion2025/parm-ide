@@ -21,7 +21,7 @@ The app also contains `LICENSE.txt` (the MIT licence of Code - OSS) and `ThirdPa
 
 | Project | What it does | Licence |
 |---|---|---|
-| PARM, a branch of [Free Pascal](https://www.freepascal.org) | The compiler | GPL 2; its libraries LGPL 2 with a linking exception |
+| PARMA, a branch of [Free Pascal](https://www.freepascal.org) | The compiler | GPL 2; its libraries LGPL 2 with a linking exception |
 | [LLDB](https://lldb.llvm.org), from Xcode's command line tools or the Linux distribution | The debugger | Apache 2 with LLVM exceptions |
 | [Lazarus](https://www.lazarus-ide.org) | Builds projects that use its packages, and will be the form designer | GPL 2; its component library LGPL 2 with a linking exception |
 
