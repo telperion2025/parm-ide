@@ -239,6 +239,11 @@ try {
 			await shoot('completion');
 			await page.keyboard.press('Escape');
 		});
+		await check('code that the server does not know gives no message', async () => {
+			await page.keyboard.type('; Unknown1.Te');
+			await page.waitForTimeout(1500);
+			assert.equal(await page.locator('.notification-toast').filter({ hasText: 'failed' }).count(), 0);
+		});
 		await check('go to definition opens the unit', async () => {
 			await page.keyboard.press(`${key}+Z`);
 			await command('File: Revert File');

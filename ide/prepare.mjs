@@ -70,6 +70,10 @@ fs.copyFileSync(path.join(here, '..', 'CREDITS.md'), path.join(target, 'CREDITS.
 
 // The Lisa theme is in the pascal extension, and what a theme can't say is here
 fs.cpSync(path.join(here, 'lisa', 'browser'), path.join(target, 'src/vs/workbench/contrib/lisa/browser'), { recursive: true });
+// The form designer is a web page of its own, so it needs its own copy of the lettering
+for (const font of ['pascal-office.ttf', 'pascal-office-bold.ttf']) {
+	fs.copyFileSync(path.join(here, 'lisa/browser/media', font), path.join(target, 'extensions/parma/media', font));
+}
 edit('src/vs/workbench/workbench.common.main.ts', text => text.replace(/\n\/\/#endregion\s*$/, `\n// Lisa Theme\nimport './contrib/lisa/browser/lisa.contribution.js';\n$&`));
 edit('src/vs/workbench/services/themes/common/themeConfiguration.ts', text =>
 	text.replace('default: isWeb ? ThemeSettingDefaults.COLOR_THEME_LIGHT : ThemeSettingDefaults.COLOR_THEME_DARK,', `default: 'Lisa',`));

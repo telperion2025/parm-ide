@@ -1,8 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import * as vscode from 'vscode';
-import { LanguageClient } from 'vscode-languageclient/node';
+import { LanguageClient, RevealOutputChannelOn } from 'vscode-languageclient/node';
 import { findProgram } from './build';
+import { Lazarus } from './lazarus';
 import { readProgram } from './project';
 import { findCompiler, isExecutable, readSetting } from './toolchain';
 
@@ -26,11 +27,16 @@ export class PascalLanguage implements vscode.Disposable {
 		}
 		// Folders that a project says it uses, besides the ones inside this folder
 		let searchPaths = '';
+		let lazarus = '';
 		try {
 			const program = compiler && await findProgramQuietly();
 			const root = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? '';
 			// One on a line, seen from the folder that is open
 			searchPaths = program ? readProgram(program, compiler).options.filter(option => /^-F[ui]/.test(option)).map(option => path.relative(root, option.slice(3))).join('\n') : '';
+			if (Lazarus.own && program && readProgram(program, compiler).packages.length) {
+				await Lazarus.own.prepare();
+				lazarus = Lazarus.own.folder;
+			}
 		} catch (error) {
 			this.output.info(`The project can't be read: ${error.message}`);
 		}
@@ -39,13 +45,14 @@ export class PascalLanguage implements vscode.Disposable {
 		await fs.promises.mkdir(storage, { recursive: true });
 
 		// It takes these as options too, but then it can't handle a full path
-		const env = { ...process.env, PP: compiler?.path ?? '', FPCDIR: sources ?? '', FPCTARGET: compiler?.os ?? '', FPCTARGETCPU: compiler?.cpu ?? '' };
+		const env = { ...process.env, PP: compiler?.path ?? '', FPCDIR: sources ?? '', FPCTARGET: compiler?.os ?? '', FPCTARGETCPU: compiler?.cpu ?? '', ...lazarus && { LAZARUSDIR: lazarus } };
 		this.client = new LanguageClient('parma', 'Pascal Code Completion', { command: server, options: { cwd: storage, env } }, {
 			documentSelector: [{ language: 'pascal', scheme: 'file' }],
 			outputChannel: this.output,
+			// Code that is half typed is no reason for a message on the screen. If the server can't run, that still gives one.
+			revealOutputChannelOn: RevealOutputChannelOn.Never,
 			initializationOptions: {
 				projectSearchPaths: searchPaths,
-				// Code that is half typed is no reason for a message on the screen
 				syntaxErrorReportingMode: 2
 			}
 		});

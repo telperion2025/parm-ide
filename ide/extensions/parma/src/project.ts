@@ -104,11 +104,13 @@ export function programsIn(folder: string): string[] {
 export const unitFolder = (program: Program, target: Target, mode: Mode) =>
 	path.join(path.dirname(program.file), 'lib', `${target.cpu}-${target.os}-${mode}`);
 
+export const modeOptions = (mode: Mode) => mode === 'debug' ? ['-O-', '-gw3', '-gl', '-Criot', '-Sa'] : ['-O3', '-Xs'];
+
 export function compilerArguments(program: Program, target: Target, mode: Mode, extra: string[], everything = false): string[] {
 	return [
 		// Messages with full paths, without the logo
 		'-l-', '-vewnhib',
-		...(mode === 'debug' ? ['-O-', '-gw3', '-gl', '-Criot', '-Sa'] : ['-O3', '-Xs']),
+		...modeOptions(mode),
 		...program.options, ...extra,
 		...(everything ? ['-B'] : []),
 		`-FU${unitFolder(program, target, mode)}`, `-Fu${path.dirname(program.main)}`, `-o${program.output}`, program.main

@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import * as vscode from 'vscode';
-import { compilerArguments, isProgram, type Mode, type Program, programsIn, readProgram, unitFolder } from './project';
+import { Lazarus } from './lazarus';
+import { compilerArguments, isProgram, modeOptions, type Mode, type Program, programsIn, readProgram, unitFolder } from './project';
 import { type Compiler, findLazbuild, isExecutable, readSetting, requireCompiler } from './toolchain';
 
 /** How long a terminal counts as starting, with some to spare. */
@@ -17,7 +18,7 @@ export function currentMode(scope?: vscode.Uri): Mode {
 
 function activeFile(): vscode.Uri | undefined {
 	const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
-	const uri = vscode.window.activeTextEditor?.document.uri ?? (input instanceof vscode.TabInputText ? input.uri : undefined);
+	const uri = vscode.window.activeTextEditor?.document.uri ?? (input instanceof vscode.TabInputText || input instanceof vscode.TabInputCustom ? input.uri : undefined);
 	return uri?.scheme === 'file' ? uri : undefined;
 }
 
@@ -87,6 +88,12 @@ interface BuildRequest {
 	readonly ended?: (program?: Program, errorsInCode?: boolean) => void;
 }
 
+/** On a Mac, lazbuild puts a program with windows in an app. Started from there, it gets its menu and the keyboard. */
+function withAppBundle(program: Program): Program {
+	const inside = path.join(`${program.output}.app`, 'Contents', 'MacOS', path.basename(program.output));
+	return program.packages.length && process.platform === 'darwin' && isExecutable(inside) ? { ...program, output: inside } : program;
+}
+
 /** A terminal that shows the compiler at work. */
 class BuildTerminal implements vscode.Pseudoterminal {
 	private readonly writeEmitter = new vscode.EventEmitter<string>();
@@ -133,16 +140,17 @@ class BuildTerminal implements vscode.Pseudoterminal {
 		const scope = vscode.Uri.file(file);
 		const mode = this.request.mode ?? currentMode(scope);
 		const compiler = await requireCompiler();
-		const program = readProgram(file, compiler);
+		let program = readProgram(file, compiler);
 		const extra = readSetting<string[]>('compilerOptions', [], scope);
 
-		const lazarus = program.packages.length > 0;
-		this.write(`\x1b[1mBuilding ${path.basename(file)}\x1b[0m ${lazarus ? `with Lazarus and its own compiler, for ${program.packages.join(', ')}` : `for ${mode} with ${compiler.name}${compiler.isParma ? '' : ', because PARMA isn\'t installed'}`}\n`);
+		const lazarus = this.lazarusFor(program);
+		this.write(`\x1b[1mBuilding ${path.basename(file)}\x1b[0m ${lazarus === 'installed' ? `with Lazarus and its own compiler, for ${program.packages.join(', ')}` : `for ${mode} with ${compiler.name}${compiler.isParma ? '' : ', because PARMA isn\'t installed'}`}\n`);
 		const start = Date.now();
 		const code = lazarus
-			? await this.buildWithLazarus(program)
+			? await (lazarus === 'installed' ? this.buildWithInstalledLazarus(program) : this.buildWithLazarus(program, lazarus, compiler, mode, extra))
 			: await this.compile(program, compiler, mode, extra);
 		if (code === 0) {
+			program = withAppBundle(program);
 			this.write(`\x1b[32mBuilt ${program.output}\x1b[0m in ${((Date.now() - start) / 1000).toFixed(1)} s\n`);
 			this.request.ended?.(program);
 		} else {
@@ -150,6 +158,9 @@ class BuildTerminal implements vscode.Pseudoterminal {
 			const setup = ['parma-setup', 'parm-setup'].map(name => path.join(path.dirname(compiler.path), name)).find(isExecutable);
 			if (/ld: |linker command failed|SDK/i.test(this.log) && compiler.isParma && setup) {
 				this.write(`If Xcode or its tools were updated or moved, run ${setup} again.\n`);
+			}
+			if (/-lQt5Pas/.test(this.log)) {
+				this.write('Programs with forms need Qt 5 and its Pascal library. On Debian and Ubuntu: sudo apt install libqt5pas-dev\n');
 			}
 		}
 		return code;
@@ -161,16 +172,41 @@ class BuildTerminal implements vscode.Pseudoterminal {
 		return this.start(compiler.path, compilerArguments(program, compiler, mode, extra, this.request.everything), path.dirname(program.file));
 	}
 
-	/**
-	 * Lazarus's packages are built for one compiler. Building them with PARMA would replace the ones that
-	 * the user's Lazarus needs, so this leaves the choice of compiler and options to Lazarus.
-	 */
-	private buildWithLazarus(program: Program): Promise<number> {
-		const lazbuild = findLazbuild();
-		if (!lazbuild) {
-			throw new Error(`${path.basename(program.file)} uses Lazarus packages (${program.packages.join(', ')}). Install Lazarus to build it, or set parma.lazbuild.`);
+	/** What builds the packages that a project uses: nothing if it has none, the Lazarus in this app, or the user's. */
+	private lazarusFor(program: Program): Lazarus | 'installed' | undefined {
+		if (!program.packages.length) {
+			return undefined;
 		}
-		return this.start(lazbuild, [...(this.request.everything ? ['--build-all'] : []), program.file], path.dirname(program.file));
+		const missing = Lazarus.own?.missing(program.packages);
+		if (missing && !missing.length && !readSetting('lazbuild', '')) {
+			return Lazarus.own;
+		}
+		if (!findLazbuild()) {
+			const names = missing?.length ? missing : program.packages;
+			throw new Error(`${path.basename(program.file)} uses Lazarus packages that aren't in PARMA IDE (${names.join(', ')}). Install Lazarus with them to build it, or set parma.lazbuild.`);
+		}
+		return 'installed';
+	}
+
+	/** With the controls that come with PARMA IDE, and its compiler. */
+	private async buildWithLazarus(program: Program, lazarus: Lazarus, compiler: Compiler, mode: Mode, extra: string[]): Promise<number> {
+		if (!lazarus.isCompiled) {
+			this.write('This is the first program with forms, so Lazarus\'s controls are compiled as well. That takes a few minutes, and only happens once for each version of the compiler.\n');
+		}
+		await lazarus.prepare();
+		await fs.promises.mkdir(path.dirname(program.output), { recursive: true });
+		return this.start(path.join(lazarus.folder, 'lazbuild'), [
+			'--quiet', '--no-write-project', `--lazarusdir=${lazarus.folder}`, `--pcp=${lazarus.settings}`, `--compiler=${compiler.path}`, `--ws=${lazarus.widgets}`,
+			...(this.request.everything ? ['--build-all'] : []), ...[...modeOptions(mode), ...extra].map(option => `--opt=${option}`), program.file
+		], path.dirname(program.file));
+	}
+
+	/**
+	 * For packages that PARMA IDE doesn't have. They are built for one compiler. Building them with PARMA would replace
+	 * the ones that the user's Lazarus needs, so this leaves the choice of compiler and options to Lazarus.
+	 */
+	private buildWithInstalledLazarus(program: Program): Promise<number> {
+		return this.start(findLazbuild()!, [...(this.request.everything ? ['--build-all'] : []), program.file], path.dirname(program.file));
 	}
 
 	private start(command: string, args: string[], cwd: string): Promise<number> {
