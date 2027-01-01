@@ -102,6 +102,7 @@ const run = await launch(app, temp, folder, {
 	'workbench.editorAssociations': { '*.lfm': 'default' },
 	'workbench.colorTheme': 'Loud', 'workbench.preferredDarkColorTheme': 'Loud', 'workbench.preferredLightColorTheme': 'Loud', 'window.autoDetectColorScheme': true,
 	'workbench.colorCustomizations': red, 'workbench.iconTheme': null, 'window.systemColorTheme': 'dark',
+	'chat.agentSessions.preferredLightBackgroundImage': 'koi-light',
 	'editor.fontSize': 15
 });
 try {
@@ -177,12 +178,12 @@ try {
 	assert.equal(await run.evaluate(({ nativeTheme }) => nativeTheme.themeSource), 'light', 'what the system draws is light too');
 	console.log('ok: the Lisa look stays, whatever the settings and add-ons say');
 
-	for (const words of ['Color Theme', 'Icon Theme', 'Toggle between Light']) {
+	for (const words of ['Color Theme', 'Icon Theme', 'Toggle between Light', 'Chat: Set Background']) {
 		await page.keyboard.press('F1');
 		await page.keyboard.type(words);
 		await page.waitForTimeout(800);
 		const found = await page.locator('.quick-input-list .monaco-list-row').allInnerTexts();
-		assert.ok(found.length && !found.some(text => /theme/i.test(text)), `no command for another look: ${found}`);
+		assert.ok(found.length && !found.some(text => /theme|background/i.test(text)), `no command for another look: ${found}`);
 		await page.keyboard.press('Escape');
 	}
 	const added = await run.evaluate(({ Menu }) => JSON.stringify(Menu.getApplicationMenu()?.items.map(function names(item) { return [item.label, ...(item.submenu?.items ?? []).map(names)]; }) ?? []));
@@ -193,8 +194,9 @@ try {
 	await page.locator('.settings-editor .setting-item-label').first().waitFor();
 	await page.waitForTimeout(1500);
 	await shoot('settings');
+	// Mermaid's themes are for the diagrams in documents
 	const labels = await page.locator('.settings-editor .setting-item-label').allInnerTexts();
-	assert.ok(!labels.some(text => /theme$|customizations$/i.test(text)), `no setting for another look: ${labels}`);
+	assert.ok(!labels.some(text => /(color|icon) theme$|customizations$|background image/i.test(text)), `no setting for another look: ${labels}`);
 	console.log('ok: nothing offers another look');
 } finally {
 	await run.close();
