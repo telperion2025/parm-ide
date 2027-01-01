@@ -17,7 +17,7 @@ function DrawForm(Form: TWinControl; out Scale: Double): TBytes;
 implementation
 
 uses
-  {$ifdef LCLCocoa}CocoaAll, CocoaUtils{$endif}
+  {$ifdef LCLCocoa}CocoaAll, CocoaPrivate{$endif}
   {$ifdef LCLQt5}Types, qt5, qtobjects, qtwidgets, Graphics, LCLIntf, LCLType{$endif};
 
 {$ifdef LCLCocoa}
