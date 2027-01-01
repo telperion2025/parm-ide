@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Andrew Christison. MIT licence, see LICENSE.
 """Draws PARMA IDE's icon into resources/, laid out like the VS Code source. Needs Pillow."""
 from pathlib import Path
 from PIL import Image, ImageDraw

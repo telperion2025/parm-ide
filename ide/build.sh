@@ -1,4 +1,5 @@
 #!/bin/bash
+# Copyright (c) 2026 Andrew Christison. MIT licence, see LICENSE.
 # Builds PARMA IDE for this computer. Usage: ./build.sh [folder for the VS Code source]
 # Needs git, Python 3, make and a C++ compiler (on a Mac: xcode-select --install). It fetches the right
 # Node.js itself, into the build folder. The app ends up next to the VS Code source.

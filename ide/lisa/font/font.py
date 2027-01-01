@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Andrew Christison. MIT licence, see LICENSE.
 """Makes the fonts of the Lisa theme from glyphs.txt. Usage: python3 font.py [folder]
 
 It needs fonttools. The fonts are in the repository, so the build doesn't run this.

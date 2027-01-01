@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Andrew Christison. MIT licence, see LICENSE.
 // Starts a built PARMA IDE with an empty profile and checks it. Usage: node smoke.mjs <app> [screenshot folder]
 // <app> is VSCode-darwin-arm64/PARMA IDE.app or VSCode-linux-x64. Playwright comes from the VS Code source next to it.
 import assert from 'node:assert/strict';

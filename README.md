@@ -67,3 +67,7 @@ File > New File > New Window Program makes a program with an empty window. Openi
 - Not yet: forms that inherit from another form, controls from packages that aren't part of it, and choosing pictures for an image list.
 
 To move to a new VS Code, change the tag and commit in `upstream.json`, delete `build/vscode` and run `build.sh`.
+
+## Licence
+
+Copyright (c) 2026 Andrew Christison, under the MIT licence: see [LICENSE](LICENSE). What it is built on keeps its own licences: see [CREDITS.md](CREDITS.md).

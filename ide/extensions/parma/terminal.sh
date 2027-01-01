@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Andrew Christison. MIT licence, see LICENSE.
 # The terminal of a program that is debugged on macOS, which starts outside of it.
 # Writes the name of the terminal to the file $1, and keeps the shell from reading
 # the program's input until that file is gone. The file $1.pid has the program's id.

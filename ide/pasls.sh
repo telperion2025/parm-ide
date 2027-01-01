@@ -1,4 +1,5 @@
 #!/bin/bash
+# Copyright (c) 2026 Andrew Christison. MIT licence, see LICENSE.
 # Builds the Pascal Language Server, which does the code completion. It is a separate program (GPL 3),
 # made of the sources in pasls.json. Usage: pasls.sh <work folder> <program to make>
 # Compiles with PARMA: $PARMA_HOME, ~/.parma or /usr/local/parma. The same with parm, its old
