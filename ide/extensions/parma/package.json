@@ -16,7 +16,7 @@
 		"virtualWorkspaces": false,
 		"untrustedWorkspaces": {
 			"supported": "limited",
-			"description": "Building and running a program needs a folder you trust. VS-Pascal asks for that when you run."
+			"description": "Building and running a program needs a folder you trust. PARMA IDE asks for that when you run."
 		}
 	},
 	"enabledApiProposals": [
@@ -99,7 +99,7 @@
 					"type": "string",
 					"default": "",
 					"scope": "machine",
-					"markdownDescription": "The folder that PARMA is installed in. If this is empty, VS-Pascal looks at `$PARMA_HOME`, then in `~/.parma` and `/usr/local/parma`, and then for `fpc` on the path."
+					"markdownDescription": "The folder that PARMA is installed in. If this is empty, PARMA IDE looks at `$PARMA_HOME`, then in `~/.parma` and `/usr/local/parma`, and then for `fpc` on the path."
 				},
 				"parma.mode": {
 					"type": "string",
@@ -134,19 +134,19 @@
 					"type": "string",
 					"default": "",
 					"scope": "machine",
-					"description": "Lazarus's lazbuild program, for projects that use Lazarus packages. If this is empty, VS-Pascal looks for it."
+					"description": "Lazarus's lazbuild program, for projects that use Lazarus packages. If this is empty, PARMA IDE looks for it."
 				},
 				"parma.lldbDap": {
 					"type": "string",
 					"default": "",
 					"scope": "machine",
-					"description": "The lldb-dap program, which does the debugging. If this is empty, VS-Pascal looks for it. On a Mac it comes with Xcode's command line tools."
+					"description": "The lldb-dap program, which does the debugging. If this is empty, PARMA IDE looks for it. On a Mac it comes with Xcode's command line tools."
 				},
 				"parma.languageServer.path": {
 					"type": "string",
 					"default": "",
 					"scope": "machine",
-					"description": "Another Pascal Language Server (pasls) to use for code completion, in place of the one in VS-Pascal."
+					"description": "Another Pascal Language Server (pasls) to use for code completion, in place of the one in PARMA IDE."
 				},
 				"parma.languageServer.sources": {
 					"type": "string",

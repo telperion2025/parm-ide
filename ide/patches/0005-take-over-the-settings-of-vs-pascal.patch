@@ -1,0 +1,56 @@
+diff --git a/src/mainImpl.ts b/src/mainImpl.ts
+index b60c4ec..1d140d4 100644
+--- a/src/mainImpl.ts
++++ b/src/mainImpl.ts
+@@ -13,7 +13,7 @@ import { app, protocol, crashReporter, Menu, contentTracing } from 'electron';
+ import minimist from 'minimist';
+ import { product } from './bootstrap-meta.js';
+ import { parse } from './vs/base/common/jsonc.js';
+-import { getUserDataPath } from './vs/platform/environment/node/userDataPath.js';
++import { getDefaultUserDataPath, getUserDataPath } from './vs/platform/environment/node/userDataPath.js';
+ import * as perf from './vs/base/common/performance.js';
+ import { resolveNLSConfiguration } from './vs/base/node/nls.js';
+ import { getUNCHost, addUNCHostToAllowlist } from './vs/base/node/unc.js';
+@@ -42,6 +42,7 @@ if (product.testBuild) {
+ }
+ 
+ const args = parseCLIArgs();
++takeOverFormerData();
+ // Configure static command line arguments
+ perf.mark('code/willConfigureCommandlineSwitches');
+ const argvConfig = configureCommandlineSwitchesSync(args);
+@@ -778,3 +779,34 @@ function getUserDefinedLocale(argvConfig: IArgvConfig): string | undefined {
+ }
+ 
+ //#endregion
++
++/**
++ * PARMA IDE was called VS-Pascal. On the first start, copy its settings, extensions and unsaved files.
++ * It copies them, so that VS-Pascal still works. What is there already is never replaced.
++ */
++function takeOverFormerData(): void {
++	if (portable.isPortable || process.env['VSCODE_DEV']) {
++		return;
++	}
++	const copies = [[path.join(os.homedir(), '.vs-pascal'), path.join(os.homedir(), product.dataFolderName!)]];
++	if (!args['shared-data-dir']) {
++		copies.push([path.join(os.homedir(), '.vs-pascal-shared'), path.join(os.homedir(), product.sharedDataFolderName!)]);
++	}
++	const userData = getUserDataPath(args, product.nameShort!);
++	if (userData === getDefaultUserDataPath(product.nameShort!) && !fs.existsSync(path.join(userData, 'User'))) {
++		// 'User' comes last, because it says that this is done
++		copies.push(...['Backups', 'Workspaces', 'User'].map(name => [path.join(getDefaultUserDataPath('VS-Pascal'), name), path.join(userData, name)]));
++	}
++	for (const [from, to] of copies) {
++		if (fs.existsSync(from) && !fs.existsSync(to)) {
++			const unfinished = `${to}.copying`;
++			try {
++				fs.rmSync(unfinished, { recursive: true, force: true });
++				fs.cpSync(from, unfinished, { recursive: true });
++				fs.renameSync(unfinished, to);
++			} catch (error) {
++				console.error(`Unable to copy ${from}: ${error}`);
++			}
++		}
++	}
++}

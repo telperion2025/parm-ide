@@ -1,4 +1,4 @@
-# Drawn for VS-Pascal in the manner of the Apple Lisa's lettering. One character to a line:
+# Drawn for PARMA IDE in the manner of the Apple Lisa's lettering. One character to a line:
 # the character, how many rows it hangs below the line, and its rows from the top.
 # A row is pixels, from the left. "wide" lines replace those in the proportional font, and "bold"
 # lines those in the bold fixed one. Other bold characters are the regular ones, struck twice.

@@ -1,4 +1,4 @@
-// Measures how long a built VS-Pascal takes to start, and to show what is typed, with a large Pascal file open.
+// Measures how long a built PARMA IDE takes to start, and to show what is typed, with a large Pascal file open.
 // Usage: node speed.mjs <app> [folder to open]
 import fs from 'node:fs';
 import os from 'node:os';
@@ -6,7 +6,7 @@ import path from 'node:path';
 import { launch, locate } from './app.mjs';
 
 const app = locate(process.argv[2]);
-const temp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'vs-pascal-')));
+const temp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'parma-ide-')));
 const empty = path.join(temp, 'folder');
 fs.mkdirSync(empty);
 const file = path.join(temp, 'large.pas');

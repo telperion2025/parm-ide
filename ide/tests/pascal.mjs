@@ -1,4 +1,4 @@
-// Builds, runs and debugs Pascal in a built VS-Pascal, like a user would. Needs PARMA, see the setting parma.path.
+// Builds, runs and debugs Pascal in a built PARMA IDE, like a user would. Needs PARMA, see the setting parma.path.
 // Usage: node pascal.mjs <app> [screenshot folder]
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -8,7 +8,7 @@ import { launch, locate } from './app.mjs';
 
 const app = locate(process.argv[2]);
 const shots = process.argv[3] && path.resolve(process.argv[3]);
-const temp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'vs-pascal-')));
+const temp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'parma-ide-')));
 const folder = path.join(temp, 'zoo');
 fs.mkdirSync(path.join(folder, 'units'), { recursive: true });
 fs.writeFileSync(path.join(folder, 'units', 'animals.pas'), `unit Animals;
@@ -94,7 +94,7 @@ begin
 end.
 `);
 
-/** Starts VS-Pascal on some files or folders, and gives the test what it needs to act like a user. */
+/** Starts PARMA IDE on some files or folders, and gives the test what it needs to act like a user. */
 async function session(paths, profile, test, settings = {}) {
 	const run = await launch(app, path.join(temp, profile), paths, { 'terminal.integrated.gpuAcceleration': 'off', 'terminal.integrated.tabs.enabled': false, ...settings });
 	try {

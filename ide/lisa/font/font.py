@@ -83,7 +83,7 @@ def build(family, glyphs, fixed, bold, drawn_bold):
     font.setupHorizontalMetrics({name: (width * PIXEL, getattr(glyf[name], 'xMin', 0)) for name, width in widths.items()})
     font.setupHorizontalHeader(ascent=ASCENT * PIXEL, descent=-DESCENT * PIXEL)
     font.setupNameTable({'familyName': family, 'styleName': style, 'psName': f'{family.replace(" ", "")}-{style}',
-                         'copyright': 'Part of VS-Pascal, under the MIT licence'})
+                         'copyright': 'Part of PARMA IDE, under the MIT licence'})
     font.setupOS2(sTypoAscender=ASCENT * PIXEL, sTypoDescender=-DESCENT * PIXEL, usWinAscent=ASCENT * PIXEL, usWinDescent=DESCENT * PIXEL,
                   usWeightClass=700 if bold else 400, sxHeight=6 * PIXEL, sCapHeight=8 * PIXEL, fsSelection=0x20 if bold else 0x40)
     font.setupPost(isFixedPitch=int(fixed))
