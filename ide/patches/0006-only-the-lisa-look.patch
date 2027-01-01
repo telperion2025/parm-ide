@@ -1,0 +1,541 @@
+diff --git a/src/vs/platform/configuration/common/configurationModels.ts b/src/vs/platform/configuration/common/configurationModels.ts
+index b037dc1..3dcc6a0 100644
+--- a/src/vs/platform/configuration/common/configurationModels.ts
++++ b/src/vs/platform/configuration/common/configurationModels.ts
+@@ -15,6 +15,7 @@ import * as types from '../../../base/common/types.js';
+ import { URI, UriComponents } from '../../../base/common/uri.js';
+ import { addToValueTree, ConfigurationTarget, getConfigurationValue, IConfigurationChange, IConfigurationChangeEvent, IConfigurationCompareResult, IConfigurationData, IConfigurationModel, IConfigurationOverrides, IConfigurationUpdateOverrides, IConfigurationValue, IInspectValue, IOverrides, removeFromValueTree, toValuesTree } from './configuration.js';
+ import { ConfigurationScope, Extensions, IConfigurationPropertySchema, IConfigurationRegistry, overrideIdentifiersFromKey, OVERRIDE_PROPERTY_REGEX, IRegisteredConfigurationPropertySchema } from './configurationRegistry.js';
++import { fixedSettings } from './fixedSettings.js';
+ import { FileOperation, IFileService } from '../../files/common/files.js';
+ import { ILogService } from '../../log/common/log.js';
+ import { Registry } from '../../registry/common/platform.js';
+@@ -825,6 +826,15 @@ export class Configuration {
+ 		private readonly logService: ILogService
+ 	) {
+ 		this._layoutConfiguration = ConfigurationModel.createEmptyModel(logService);
++		this._policyConfiguration = this.withFixedSettings(_policyConfiguration);
++	}
++
++	private withFixedSettings(policyConfiguration: ConfigurationModel): ConfigurationModel {
++		const result = policyConfiguration.merge();
++		for (const key in fixedSettings) {
++			result.setValue(key, objects.deepClone(fixedSettings[key]));
++		}
++		return result;
+ 	}
+ 
+ 	getValue(section: string | undefined, overrides: IConfigurationOverrides, workspace: Workspace | undefined): unknown {
+@@ -913,7 +923,7 @@ export class Configuration {
+ 	}
+ 
+ 	updatePolicyConfiguration(policyConfiguration: ConfigurationModel): void {
+-		this._policyConfiguration = policyConfiguration;
++		this._policyConfiguration = this.withFixedSettings(policyConfiguration);
+ 		this._policyAppliedConfigurations = new WeakMap<ConfigurationModel, ConfigurationModel>();
+ 	}
+ 
+@@ -982,7 +992,7 @@ export class Configuration {
+ 	}
+ 
+ 	compareAndUpdatePolicyConfiguration(policyConfiguration: ConfigurationModel): IConfigurationChange {
+-		const { added, updated, removed } = compare(this._policyConfiguration, policyConfiguration);
++		const { added, updated, removed } = compare(this._policyConfiguration, this.withFixedSettings(policyConfiguration));
+ 		const keys = [...added, ...updated, ...removed];
+ 		if (keys.length) {
+ 			this.updatePolicyConfiguration(policyConfiguration);
+diff --git a/src/vs/platform/configuration/common/configurationRegistry.ts b/src/vs/platform/configuration/common/configurationRegistry.ts
+index ed54f14..9f4d008 100644
+--- a/src/vs/platform/configuration/common/configurationRegistry.ts
++++ b/src/vs/platform/configuration/common/configurationRegistry.ts
+@@ -10,6 +10,7 @@ import { IJSONSchema } from '../../../base/common/jsonSchema.js';
+ import * as types from '../../../base/common/types.js';
+ import * as nls from '../../../nls.js';
+ import { getLanguageTagSettingPlainKey } from './configuration.js';
++import { fixedSettings } from './fixedSettings.js';
+ import { Extensions as JSONExtensions, IJSONContributionRegistry } from '../../jsonschemas/common/jsonContributionRegistry.js';
+ import { Registry } from '../../registry/common/platform.js';
+ import { IPolicy, IPolicyReference, ManagedSettingsData, ManagedSettingValue, PolicyName } from '../../../base/common/policy.js';
+@@ -915,7 +916,7 @@ class ConfigurationRegistry extends Disposable implements IConfigurationRegistry
+ 					property.experiment = { mode: 'startup' };
+ 				}
+ 
+-				const excluded = properties[key].hasOwnProperty('included') && !properties[key].included;
++				const excluded = Object.hasOwn(fixedSettings, key) || properties[key].hasOwnProperty('included') && !properties[key].included;
+ 				const policyName = properties[key].policy?.name;
+ 				const policyReferenceName = properties[key].policyReference?.name;
+ 				const agentHostSync = properties[key].agentHost;
+diff --git a/src/vs/platform/configuration/common/fixedSettings.ts b/src/vs/platform/configuration/common/fixedSettings.ts
+new file mode 100644
+index 0000000..b13ed73
+--- /dev/null
++++ b/src/vs/platform/configuration/common/fixedSettings.ts
+@@ -0,0 +1,30 @@
++import { IStringDictionary } from '../../../base/common/collections.js';
++
++/**
++ * PARMA IDE has one look, the Lisa one. These settings would change it, so they always have these values, whatever
++ * settings files, extensions and the system say, and nothing shows them. They are treated like the settings that an
++ * organization manages.
++ */
++export const fixedSettings: Readonly<IStringDictionary<unknown>> = {
++	'workbench.colorTheme': 'Lisa',
++	'workbench.preferredDarkColorTheme': 'Lisa',
++	'workbench.preferredLightColorTheme': 'Lisa',
++	'workbench.preferredHighContrastColorTheme': 'Lisa',
++	'workbench.preferredHighContrastLightColorTheme': 'Lisa',
++	'window.autoDetectColorScheme': false,
++	'window.autoDetectHighContrast': false,
++	// The parts that the system draws, such as menus
++	'window.systemColorTheme': 'light',
++	'workbench.colorCustomizations': {},
++	'workbench.sizeCustomizations': {},
++	'editor.tokenColorCustomizations': {},
++	'editor.semanticTokenColorCustomizations': {},
++	'workbench.iconTheme': 'vs-seti',
++	'workbench.productIconTheme': 'Default',
++	'workbench.shadows': true,
++	'workbench.experimental.modernUI': true,
++	'workbench.experimental.modernUIEditorTabStyle': 'connected',
++	'workbench.experimental.modernUIUppercaseViewHeaders': false,
++	'workbench.modernUIFrostedGlass': false,
++	'workbench.modernUIFrostedGlassOpacity': 80,
++};
+diff --git a/src/vs/platform/theme/electron-main/themeMainServiceImpl.ts b/src/vs/platform/theme/electron-main/themeMainServiceImpl.ts
+index 1c053e6..3ee832a 100644
+--- a/src/vs/platform/theme/electron-main/themeMainServiceImpl.ts
++++ b/src/vs/platform/theme/electron-main/themeMainServiceImpl.ts
+@@ -112,7 +112,7 @@ export class ThemeMainService extends Disposable implements IThemeMainService {
+ 	}
+ 
+ 	private updateSystemColorTheme(): void {
+-		if (isLinux || this.isAutoDetectColorScheme()) {
++		if (this.isAutoDetectColorScheme()) {
+ 			electron.nativeTheme.themeSource = 'system'; // only with `system` we can detect the system color scheme
+ 		} else {
+ 			switch (Setting.SYSTEM_COLOR_THEME.getValue(this.configurationService)) {
+@@ -209,7 +209,7 @@ export class ThemeMainService extends Disposable implements IThemeMainService {
+ 	}
+ 
+ 	private getStoredBaseTheme(): ThemeTypeSelector {
+-		const baseTheme = this.stateService.getItem<ThemeTypeSelector>(THEME_STORAGE_KEY, ThemeTypeSelector.VS_DARK).split(' ')[0];
++		const baseTheme = this.stateService.getItem<ThemeTypeSelector>(THEME_STORAGE_KEY, ThemeTypeSelector.VS).split(' ')[0];
+ 		switch (baseTheme) {
+ 			case ThemeTypeSelector.VS: return ThemeTypeSelector.VS;
+ 			case ThemeTypeSelector.HC_BLACK: return ThemeTypeSelector.HC_BLACK;
+diff --git a/src/vs/sessions/sessions.common.main.ts b/src/vs/sessions/sessions.common.main.ts
+index 0bec8b7..5be0516 100644
+--- a/src/vs/sessions/sessions.common.main.ts
++++ b/src/vs/sessions/sessions.common.main.ts
+@@ -391,8 +391,8 @@ import '../workbench/contrib/limitIndicator/browser/limitIndicator.contribution.
+ // Inlay Hint Accessibility
+ import '../workbench/contrib/inlayHints/browser/inlayHintsAccessibilty.js';
+ 
+-// Themes
+-import '../workbench/contrib/themes/browser/themes.contribution.js';
++// Lisa Look
++import '../workbench/contrib/lisa/browser/lisa.contribution.js';
+ 
+ // Update
+ import '../workbench/contrib/update/browser/update.contribution.js';
+diff --git a/src/vs/workbench/contrib/preferences/browser/settingsLayout.ts b/src/vs/workbench/contrib/preferences/browser/settingsLayout.ts
+index 2c363f1..6a98df8 100644
+--- a/src/vs/workbench/contrib/preferences/browser/settingsLayout.ts
++++ b/src/vs/workbench/contrib/preferences/browser/settingsLayout.ts
+@@ -38,7 +38,6 @@ const COMMONLY_USED_SETTINGS: readonly string[] = [
+ 	'editor.wordWrap',
+ 	'chat.agent.maxRequests',
+ 	'files.exclude',
+-	'workbench.colorTheme',
+ 	'editor.tabSize',
+ 	'editor.mouseWheelZoom',
+ 	'editor.formatOnPaste'
+diff --git a/src/vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent.ts b/src/vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent.ts
+index 0a8b5f0..8925d73 100644
+--- a/src/vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent.ts
++++ b/src/vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent.ts
+@@ -264,16 +264,6 @@ export const walkthroughs: GettingStartedWalkthroughContent = [
+ 				createCopilotSetupStep('CopilotSetupSignedOut', CopilotSignedOutButton, 'chatEntitlementSignedOut && !chatAnonymous && !github.copilot.hasByokModels', false),
+ 				createCopilotSetupStep('CopilotSetupComplete', CopilotCompleteButton, 'chatSetupCompleted && !chatSetupDisabled && (chatAnonymous || chatPlanPro || chatPlanProPlus || chatPlanMax || chatPlanBusiness || chatPlanEnterprise || chatPlanFree)', false),
+ 				createCopilotSetupStep('CopilotSetupSignedIn', CopilotSignedInButton, '!chatEntitlementSignedOut && (!chatSetupCompleted || chatSetupDisabled || chatPlanCanSignUp)', false),
+-				{
+-					id: 'pickColorTheme',
+-					title: localize('gettingStarted.pickColor.title', "Choose your theme"),
+-					description: localize('gettingStarted.pickColor.description.interpolated', "The right theme helps you focus on your code, is easy on your eyes, and is simply more fun to use.\n{0}", Button(localize('titleID', "Browse Color Themes"), 'command:workbench.action.selectTheme')),
+-					completionEvents: [
+-						'onSettingChanged:workbench.colorTheme',
+-						'onCommand:workbench.action.selectTheme'
+-					],
+-					media: { type: 'markdown', path: 'theme_picker', }
+-				},
+ 				{
+ 					id: 'videoTutorial',
+ 					title: localize('gettingStarted.videoTutorial.title', "Watch video tutorials"),
+@@ -296,16 +286,6 @@ export const walkthroughs: GettingStartedWalkthroughContent = [
+ 		content: {
+ 			type: 'steps',
+ 			steps: [
+-				{
+-					id: 'pickColorThemeWeb',
+-					title: localize('gettingStarted.pickColor.title', "Choose your theme"),
+-					description: localize('gettingStarted.pickColor.description.interpolated', "The right theme helps you focus on your code, is easy on your eyes, and is simply more fun to use.\n{0}", Button(localize('titleID', "Browse Color Themes"), 'command:workbench.action.selectTheme')),
+-					completionEvents: [
+-						'onSettingChanged:workbench.colorTheme',
+-						'onCommand:workbench.action.selectTheme'
+-					],
+-					media: { type: 'markdown', path: 'theme_picker', }
+-				},
+ 				{
+ 					id: 'menuBarWeb',
+ 					title: localize('gettingStarted.menuBar.title', "Just the right amount of UI"),
+diff --git a/src/vs/workbench/contrib/welcomeOnboarding/browser/onboardingVariationA.ts b/src/vs/workbench/contrib/welcomeOnboarding/browser/onboardingVariationA.ts
+index db39420..6a70a1c 100644
+--- a/src/vs/workbench/contrib/welcomeOnboarding/browser/onboardingVariationA.ts
++++ b/src/vs/workbench/contrib/welcomeOnboarding/browser/onboardingVariationA.ts
+@@ -11,7 +11,6 @@ import { StopWatch } from '../../../../base/common/stopwatch.js';
+ import { URI } from '../../../../base/common/uri.js';
+ import { isWindows, isMacintosh, isLinux } from '../../../../base/common/platform.js';
+ import { assertDefined } from '../../../../base/common/types.js';
+-import { FileAccess } from '../../../../base/common/network.js';
+ import { ILayoutService } from '../../../../platform/layout/browser/layoutService.js';
+ import { KeyCode } from '../../../../base/common/keyCodes.js';
+ import { StandardKeyboardEvent } from '../../../../base/browser/keyboardEvent.js';
+@@ -21,7 +20,6 @@ import { Codicon } from '../../../../base/common/codicons.js';
+ import { ThemeIcon } from '../../../../base/common/themables.js';
+ import { renderIcon } from '../../../../base/browser/ui/iconLabel/iconLabels.js';
+ import { Action } from '../../../../base/common/actions.js';
+-import { IWorkbenchThemeService } from '../../../services/themes/common/workbenchThemeService.js';
+ import { EXTENSION_INSTALL_SKIP_WALKTHROUGH_CONTEXT, IExtensionGalleryService, IExtensionManagementService } from '../../../../platform/extensionManagement/common/extensionManagement.js';
+ import { GitHubPaths, IDefaultAccountService } from '../../../../platform/defaultAccount/common/defaultAccount.js';
+ import { CancellationToken } from '../../../../base/common/cancellation.js';
+@@ -43,7 +41,6 @@ import {
+ 	ONBOARDING_STEPS,
+ 	ONBOARDING_AI_PREFERENCE_OPTIONS,
+ 	AiCollaborationMode,
+-	IOnboardingThemeOption,
+ 	getOnboardingStepTitle,
+ 	getOnboardingStepSubtitle,
+ } from '../common/onboardingTypes.js';
+@@ -96,7 +93,7 @@ const defaultChat = product.defaultChatAgent;
+  * Steps:
+  * 1. Sign In — sessions-style sign-in hero with GitHub Copilot, Google, and Apple options, plus
+  *    Microsoft when {@link IChatMicrosoftSignInProbeService} offers it
+- * 2. Personalize — Theme selection grid + keymap pills
++ * 2. Personalize — keymap pills
+  */
+ export class OnboardingVariationA extends Disposable implements IOnboardingService {
+ 
+@@ -131,7 +128,6 @@ export class OnboardingVariationA extends Disposable implements IOnboardingServi
+ 
+ 	private readonly footerFocusableElements: HTMLElement[] = [];
+ 	private readonly stepFocusableElements: HTMLElement[] = [];
+-	private selectedThemeId = 'dark-2026';
+ 	private selectedKeymapId = 'vscode';
+ 	private _detectedEditorIds: Set<string> | undefined;
+ 	private _userSignedIn = false;
+@@ -142,7 +138,6 @@ export class OnboardingVariationA extends Disposable implements IOnboardingServi
+ 
+ 	constructor(
+ 		@ILayoutService private readonly layoutService: ILayoutService,
+-		@IWorkbenchThemeService private readonly themeService: IWorkbenchThemeService,
+ 		@IDefaultAccountService private readonly defaultAccountService: IDefaultAccountService,
+ 		@IExtensionGalleryService private readonly extensionGalleryService: IExtensionGalleryService,
+ 		@IExtensionManagementService private readonly extensionManagementService: IExtensionManagementService,
+@@ -158,14 +153,6 @@ export class OnboardingVariationA extends Disposable implements IOnboardingServi
+ 	) {
+ 		super();
+ 
+-		// Detect currently active theme
+-		const currentTheme = this.themeService.getColorTheme();
+-		const allThemes = product.onboardingThemes ?? [];
+-		const matchingTheme = allThemes.find(t => t.themeId === currentTheme.settingsId);
+-		if (matchingTheme) {
+-			this.selectedThemeId = matchingTheme.id;
+-		}
+-
+ 		// Start detecting installed editors early so results are ready by the Personalize step
+ 		this._detectInstalledEditors().then(ids => { this._detectedEditorIds = ids; });
+ 	}
+@@ -917,42 +904,13 @@ export class OnboardingVariationA extends Disposable implements IOnboardingServi
+ 	}
+ 
+ 	// =====================================================================
+-	// Step: Personalize (Theme + Keymap)
++	// Step: Personalize (Keymap)
+ 	// =====================================================================
+ 
+ 	private _renderPersonalizeStep(container: HTMLElement): void {
+ 		const wrapper = append(container, $('.onboarding-a-personalize'));
+ 
+-		// Theme section
+-		const themeLabel = append(wrapper, $('div.onboarding-a-section-label'));
+-		themeLabel.textContent = localize('onboarding.personalize.theme', "Color Theme");
+-
+-		const themeHint = append(wrapper, $('div.onboarding-a-theme-hint'));
+-		themeHint.textContent = localize('onboarding.personalize.themeHint', "You can browse and install more themes later from the Extensions view.");
+-
+-		const themeGrid = append(wrapper, $('.onboarding-a-theme-grid'));
+-		themeGrid.setAttribute('role', 'radiogroup');
+-		themeGrid.setAttribute('aria-label', localize('onboarding.personalize.themeLabel', "Choose a color theme"));
+-
+ 		const hasOtherEditors = this._hasOtherEditors();
+-		const allThemes = product.onboardingThemes ?? [];
+-		// When other editors are detected, show a compact set (exclude solarized variants).
+-		const themes: readonly IOnboardingThemeOption[] = hasOtherEditors
+-			? allThemes.filter(t => !t.id.startsWith('solarized'))
+-			: allThemes;
+-
+-		if (!hasOtherEditors) {
+-			themeGrid.classList.add('theme-grid-expanded');
+-		}
+-
+-		const themeCards: HTMLElement[] = [];
+-		for (const theme of themes) {
+-			this._createThemeCard(themeGrid, theme, themeCards);
+-		}
+-		// Make all theme cards individually tabbable
+-		for (const card of themeCards) {
+-			card.setAttribute('tabindex', '0');
+-		}
+ 
+ 		// Keyboard Mapping section — only shown when another editor is detected
+ 		const keymapOptions = this._detectedEditorIds
+@@ -1019,60 +977,10 @@ export class OnboardingVariationA extends Disposable implements IOnboardingServi
+ 		);
+ 	}
+ 
+-	private _createThemeCard(parent: HTMLElement, theme: IOnboardingThemeOption, allCards: HTMLElement[]): void {
+-		const card = this._registerStepFocusable(append(parent, $('div.onboarding-a-theme-card')));
+-		allCards.push(card);
+-		card.setAttribute('role', 'radio');
+-		card.setAttribute('aria-checked', theme.id === this.selectedThemeId ? 'true' : 'false');
+-		card.setAttribute('aria-label', theme.label);
+-
+-		if (theme.id === this.selectedThemeId) {
+-			card.classList.add('selected');
+-		}
+-
+-		// SVG preview image
+-		const preview = append(card, $('div.onboarding-a-theme-preview'));
+-		const img = append(preview, $<HTMLImageElement>('img.onboarding-a-theme-preview-img'));
+-		img.alt = '';
+-		img.src = FileAccess.asBrowserUri(`vs/workbench/contrib/welcomeOnboarding/browser/media/theme-preview-${theme.id}.svg`).toString(true);
+-
+-		// Label
+-		const label = append(card, $('div.onboarding-a-theme-label'));
+-		label.textContent = theme.label;
+-
+-		this.stepDisposables.add(addDisposableListener(card, EventType.CLICK, () => {
+-			this._logAction('selectTheme', undefined, theme.id);
+-			this._selectTheme(theme);
+-			for (const c of allCards) {
+-				c.classList.remove('selected');
+-				c.setAttribute('aria-checked', 'false');
+-			}
+-			card.classList.add('selected');
+-			card.setAttribute('aria-checked', 'true');
+-			this.accessibilityService.alert(localize('onboarding.theme.selected.alert', "{0} theme selected", theme.label));
+-		}));
+-
+-		this.stepDisposables.add(addDisposableListener(card, EventType.KEY_DOWN, (e: KeyboardEvent) => {
+-			if (e.key === 'Enter' || e.key === ' ') {
+-				e.preventDefault();
+-				card.click();
+-			}
+-		}));
+-	}
+-
+ 	// =====================================================================
+-	// Theme / Keymap helpers
++	// Keymap helpers
+ 	// =====================================================================
+ 
+-	private async _selectTheme(theme: IOnboardingThemeOption): Promise<void> {
+-		this.selectedThemeId = theme.id;
+-		const allThemes = await this.themeService.getColorThemes();
+-		const match = allThemes.find(t => t.settingsId === theme.themeId);
+-		if (match) {
+-			this.themeService.setColorTheme(match.id, ConfigurationTarget.USER);
+-		}
+-	}
+-
+ 	private async _applyKeymap(keymapId: string): Promise<void> {
+ 		const keymap = (product.onboardingKeymaps ?? []).find(k => k.id === keymapId);
+ 		if (!keymap?.extensionId) {
+diff --git a/src/vs/workbench/contrib/welcomeOnboarding/common/onboardingTypes.ts b/src/vs/workbench/contrib/welcomeOnboarding/common/onboardingTypes.ts
+index 2b06b29..bff490e 100644
+--- a/src/vs/workbench/contrib/welcomeOnboarding/common/onboardingTypes.ts
++++ b/src/vs/workbench/contrib/welcomeOnboarding/common/onboardingTypes.ts
+@@ -37,7 +37,7 @@ export function getOnboardingStepSubtitle(stepId: OnboardingStepId): string {
+ 		case OnboardingStepId.SignIn:
+ 			return localize('onboarding.step.signIn.subtitle', "Sync settings, unlock AI features, and connect to GitHub");
+ 		case OnboardingStepId.Personalize:
+-			return localize('onboarding.step.personalize.subtitle', "Choose your theme and keyboard mapping");
++			return localize('onboarding.step.personalize.subtitle', "Choose your keyboard mapping");
+ 		case OnboardingStepId.AiPreference:
+ 			return localize('onboarding.step.aiPreference.subtitle', "Choose how much AI collaboration fits your workflow");
+ 	}
+diff --git a/src/vs/workbench/services/extensionManagement/browser/extensionEnablementService.ts b/src/vs/workbench/services/extensionManagement/browser/extensionEnablementService.ts
+index 94592fa..dff878d 100644
+--- a/src/vs/workbench/services/extensionManagement/browser/extensionEnablementService.ts
++++ b/src/vs/workbench/services/extensionManagement/browser/extensionEnablementService.ts
+@@ -260,6 +260,10 @@ export class ExtensionEnablementService extends Disposable implements IWorkbench
+ 	}
+ 
+ 	private throwErrorIfCannotChangeEnablement(extension: IExtension, donotCheckDependencies?: boolean): void {
++		if (extension.isBuiltin && extension.identifier.id === 'parma.pascal') {
++			throw new Error(localize('cannot disable the look', "{0} can't be disabled, because the look of this app is in it.", extension.manifest.displayName || extension.identifier.id));
++		}
++
+ 		if (isLanguagePackExtension(extension.manifest)) {
+ 			throw new Error(localize('cannot disable language pack extension', "Cannot change enablement of {0} extension because it contributes language packs.", extension.manifest.displayName || extension.identifier.id));
+ 		}
+diff --git a/src/vs/workbench/services/preferences/browser/preferencesService.ts b/src/vs/workbench/services/preferences/browser/preferencesService.ts
+index d2a12a1..26cc167 100644
+--- a/src/vs/workbench/services/preferences/browser/preferencesService.ts
++++ b/src/vs/workbench/services/preferences/browser/preferencesService.ts
+@@ -591,7 +591,6 @@ export class PreferencesService extends Disposable implements IPreferencesServic
+ 			'editor.wordWrap',
+ 			'chat.agent.maxRequests',
+ 			'files.exclude',
+-			'workbench.colorTheme',
+ 			'editor.tabSize',
+ 			'editor.mouseWheelZoom',
+ 			'editor.formatOnPaste'
+diff --git a/src/vs/workbench/services/preferences/common/preferencesModels.ts b/src/vs/workbench/services/preferences/common/preferencesModels.ts
+index d7c81de..7c8e4d1 100644
+--- a/src/vs/workbench/services/preferences/common/preferencesModels.ts
++++ b/src/vs/workbench/services/preferences/common/preferencesModels.ts
+@@ -3,6 +3,7 @@
+  *  Licensed under the MIT License. See License.txt in the project root for license information.
+  *--------------------------------------------------------------------------------------------*/
+ 
++import { fixedSettings } from '../../../../platform/configuration/common/fixedSettings.js';
+ import { coalesce } from '../../../../base/common/arrays.js';
+ import { IStringDictionary } from '../../../../base/common/collections.js';
+ import { Emitter, Event } from '../../../../base/common/event.js';
+@@ -511,7 +512,7 @@ export class DefaultSettings extends Disposable {
+ 
+ 		for (const policyKey of this.configurationService.keys().policy ?? []) {
+ 			const policyConfiguration = excludedConfigurations[policyKey];
+-			if (policyConfiguration) {
++			if (policyConfiguration && !Object.hasOwn(fixedSettings, policyKey)) {
+ 				allConfigurations[policyKey] = policyConfiguration;
+ 			}
+ 		}
+diff --git a/src/vs/workbench/services/themes/browser/workbenchThemeService.ts b/src/vs/workbench/services/themes/browser/workbenchThemeService.ts
+index 5ad7b04..bc2aa27 100644
+--- a/src/vs/workbench/services/themes/browser/workbenchThemeService.ts
++++ b/src/vs/workbench/services/themes/browser/workbenchThemeService.ts
+@@ -3,6 +3,7 @@
+  *  Licensed under the MIT License. See License.txt in the project root for license information.
+  *--------------------------------------------------------------------------------------------*/
+ 
++import { fixedSettings } from '../../../../platform/configuration/common/fixedSettings.js';
+ import * as nls from '../../../../nls.js';
+ import * as types from '../../../../base/common/types.js';
+ import { IExtensionService } from '../../extensions/common/extensions.js';
+@@ -33,7 +34,6 @@ import { updateColorThemeConfigurationSchemas, updateFileIconThemeConfigurationS
+ import { ProductIconThemeData, DEFAULT_PRODUCT_ICON_THEME_ID } from './productIconThemeData.js';
+ import { registerProductIconThemeSchemas } from '../common/productIconThemeSchema.js';
+ import { ILogService } from '../../../../platform/log/common/log.js';
+-import { isWeb } from '../../../../base/common/platform.js';
+ import { ColorScheme, ThemeTypeSelector } from '../../../../platform/theme/common/theme.js';
+ import { IHostColorSchemeService } from '../common/hostColorSchemeService.js';
+ import { RunOnceScheduler, Sequencer } from '../../../../base/common/async.js';
+@@ -164,8 +164,8 @@ export class WorkbenchThemeService extends Disposable implements IWorkbenchTheme
+ 			}
+ 		}
+ 		if (!themeData) {
+-			const colorScheme = this.settings.getPreferredColorScheme() ?? (isWeb ? ColorScheme.LIGHT : ColorScheme.DARK);
+-			themeData = ColorThemeData.createUnloadedThemeForThemeType(colorScheme, defaultColorMap);
++			const colorScheme = this.settings.getPreferredColorScheme() ?? ColorScheme.LIGHT;
++			themeData = ColorThemeData.createUnloadedThemeForThemeType(colorScheme, COLOR_THEME_LIGHT_INITIAL_COLORS);
+ 		}
+ 		themeData.setCustomizations(this.settings);
+ 		this.applyTheme(themeData, undefined, true);
+@@ -333,7 +333,7 @@ export class WorkbenchThemeService extends Disposable implements IWorkbenchTheme
+ 			] as const) {
+ 				if (value) {
+ 					const migrated = migrateThemeSettingsId(value);
+-					if (migrated !== value) {
++					if (migrated !== value && !Object.hasOwn(fixedSettings, key)) {
+ 						this.configurationService.updateValue(key, migrated, target);
+ 					}
+ 				}
+@@ -470,7 +470,7 @@ export class WorkbenchThemeService extends Disposable implements IWorkbenchTheme
+ 	}
+ 
+ 	public async getColorThemes(): Promise<IWorkbenchColorTheme[]> {
+-		return this.colorThemeRegistry.getThemes();
++		return []; // nothing to choose from: the Lisa look is the only one
+ 	}
+ 
+ 	public getPreferredColorScheme(): ColorScheme | undefined {
+@@ -676,7 +676,7 @@ export class WorkbenchThemeService extends Disposable implements IWorkbenchTheme
+ 	}
+ 
+ 	public async getFileIconThemes(): Promise<IWorkbenchFileIconTheme[]> {
+-		return this.fileIconThemeRegistry.getThemes();
++		return [];
+ 	}
+ 
+ 	public getFileIconTheme() {
+@@ -783,7 +783,7 @@ export class WorkbenchThemeService extends Disposable implements IWorkbenchTheme
+ 	}
+ 
+ 	public async getProductIconThemes(): Promise<IWorkbenchProductIconTheme[]> {
+-		return this.productIconThemeRegistry.getThemes();
++		return [];
+ 	}
+ 
+ 	public getProductIconTheme() {
+diff --git a/src/vs/workbench/services/themes/common/themeConfiguration.ts b/src/vs/workbench/services/themes/common/themeConfiguration.ts
+index ce649fa..2862e33 100644
+--- a/src/vs/workbench/services/themes/common/themeConfiguration.ts
++++ b/src/vs/workbench/services/themes/common/themeConfiguration.ts
+@@ -3,6 +3,7 @@
+  *  Licensed under the MIT License. See License.txt in the project root for license information.
+  *--------------------------------------------------------------------------------------------*/
+ 
++import { fixedSettings } from '../../../../platform/configuration/common/fixedSettings.js';
+ import * as nls from '../../../../nls.js';
+ import * as types from '../../../../base/common/types.js';
+ import { Registry } from '../../../../platform/registry/common/platform.js';
+@@ -409,7 +410,7 @@ export class ThemeConfiguration {
+ 	}
+ 
+ 	private async writeConfiguration(key: string, value: unknown, settingsTarget: ThemeSettingTarget): Promise<void> {
+-		if (settingsTarget === undefined || settingsTarget === 'preview') {
++		if (settingsTarget === undefined || settingsTarget === 'preview' || Object.hasOwn(fixedSettings, key)) {
+ 			return;
+ 		}
+ 
+diff --git a/src/vs/workbench/services/themes/common/themeExtensionPoints.ts b/src/vs/workbench/services/themes/common/themeExtensionPoints.ts
+index e54c654..bb54969 100644
+--- a/src/vs/workbench/services/themes/common/themeExtensionPoints.ts
++++ b/src/vs/workbench/services/themes/common/themeExtensionPoints.ts
+@@ -198,6 +198,9 @@ export class ThemeRegistry<T extends IThemeData> implements IDisposable {
+ 			}
+ 			this.extensionThemes.length = 0;
+ 			for (const ext of extensions) {
++				if (!ext.description.isBuiltin) {
++					continue; // the Lisa look is the only one, so themes of add-ons don't count
++				}
+ 				const extensionData = ExtensionData.fromName(ext.description.publisher, ext.description.name, ext.description.isBuiltin);
+ 				this.onThemes(extensionData, ext.description.extensionLocation, ext.value, this.extensionThemes, ext.collector);
+ 			}
+diff --git a/src/vs/workbench/workbench.common.main.ts b/src/vs/workbench/workbench.common.main.ts
+index 8d81f08..096eaa2 100644
+--- a/src/vs/workbench/workbench.common.main.ts
++++ b/src/vs/workbench/workbench.common.main.ts
+@@ -409,9 +409,6 @@ import './contrib/limitIndicator/browser/limitIndicator.contribution.js';
+ // Inlay Hint Accessibility
+ import './contrib/inlayHints/browser/inlayHintsAccessibilty.js';
+ 
+-// Themes
+-import './contrib/themes/browser/themes.contribution.js';
+-
+ // Update
+ import './contrib/update/browser/update.contribution.js';
+ 

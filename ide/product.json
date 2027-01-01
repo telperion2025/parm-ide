@@ -29,6 +29,7 @@
 	"reportIssueUrl": "https://github.com/telperion2025/parm-ide/issues/new",
 	"urlProtocol": "parma-ide",
 	"builtInExtensions": [],
+	"onboardingThemes": [],
 	"extensionsGallery": {
 		"serviceUrl": "https://open-vsx.org/vscode/gallery",
 		"itemUrl": "https://open-vsx.org/vscode/item",

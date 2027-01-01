@@ -77,9 +77,33 @@ fs.writeFileSync(path.join(folder, 'unit1.lfm'), "object Form1: TForm1\n  Left =
 fs.writeFileSync(path.join(folder, 'project1.lpi'), '<?xml version="1.0" encoding="UTF-8"?>\n<CONFIG/>\n');
 fs.writeFileSync(path.join(folder, 'script.py'), 'def f():\n    return 1\n');
 
-// The Lisa theme has few colours, so look at Pascal's with another one first. Forms open as text here,
-// designer.mjs tests the designer.
-const run = await launch(app, temp, folder, { 'workbench.colorTheme': 'Dark 2026', 'workbench.editorAssociations': { '*.lfm': 'default' } });
+// Settings and an add-on that ask for other looks. None of it should count, apart from the size of the letters.
+const write = (file, value) => {
+	fs.mkdirSync(path.dirname(file), { recursive: true });
+	fs.writeFileSync(file, JSON.stringify(value));
+};
+/** Makes an add-on, and the list of installed ones that VS Code keeps beside it. */
+const addOn = (extensions, name, contributes) => {
+	const at = path.join(extensions, `test.${name}-1.0.0`);
+	write(path.join(at, 'package.json'), { name, publisher: 'test', version: '1.0.0', engines: { vscode: '*' }, contributes });
+	write(path.join(extensions, 'extensions.json'), [{ identifier: { id: `test.${name}` }, version: '1.0.0', location: { $mid: 1, path: at, scheme: 'file' }, relativeLocation: path.basename(at), metadata: {} }]);
+	return at;
+};
+const red = { 'editor.background': '#ff0000', 'sideBar.background': '#ff0000' };
+const loud = addOn(path.join(temp, 'extensions'), 'loud', {
+	themes: [{ id: 'Loud', label: 'Loud', uiTheme: 'vs-dark', path: './loud.json' }],
+	configurationDefaults: { 'workbench.colorTheme': 'Loud', 'workbench.colorCustomizations': red }
+});
+write(path.join(loud, 'loud.json'), { name: 'Loud', type: 'dark', colors: red });
+
+// Forms open as text here, designer.mjs tests the designer
+const run = await launch(app, temp, folder, {
+	'workbench': { experimental: { modernUI: false } },
+	'workbench.editorAssociations': { '*.lfm': 'default' },
+	'workbench.colorTheme': 'Loud', 'workbench.preferredDarkColorTheme': 'Loud', 'workbench.preferredLightColorTheme': 'Loud', 'window.autoDetectColorScheme': true,
+	'workbench.colorCustomizations': red, 'workbench.iconTheme': null, 'window.systemColorTheme': 'dark',
+	'editor.fontSize': 15
+});
 try {
 	const page = await run.firstWindow();
 	await page.waitForSelector('.monaco-workbench .statusbar', { timeout: 60000 });
@@ -98,10 +122,12 @@ try {
 	}
 
 	await open('hello.pas', 'Pascal');
-	const colours = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.monaco-editor .view-line span span')].map(span => [span.textContent.trim(), getComputedStyle(span).color])));
-	await page.waitForFunction(() => new Set([...document.querySelectorAll('.monaco-editor .view-line span span')].map(span => getComputedStyle(span).color)).size > 4, undefined, { timeout: 20000 });
-	const seen = await colours();
-	assert.notEqual(seen['begin'], seen['// a comment'], 'keywords and comments differ');
+	// The Lisa look has few colours: keywords are bold, and comments are grey
+	const styles = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.monaco-editor .view-line span span')].map(span => [span.textContent.replaceAll('\u00a0', ' ').trim(), `${getComputedStyle(span).color} ${getComputedStyle(span).fontWeight}`])));
+	await page.waitForFunction(() => new Set([...document.querySelectorAll('.monaco-editor .view-line span span')].map(span => getComputedStyle(span).color + getComputedStyle(span).fontWeight)).size > 2, undefined, { timeout: 20000 });
+	const seen = await styles();
+	assert.match(seen['begin'], / 700$/, 'keywords are bold');
+	assert.notEqual(seen['begin'].replace(/ \d+$/, ''), seen['// a comment'].replace(/ \d+$/, ''), 'comments have another colour');
 	// The editor first pairs brackets without knowing the grammar, and corrects that in the background
 	await page.waitForFunction(() => !document.querySelector('.monaco-editor .unexpected-closing-bracket'), undefined, { timeout: 15000 })
 		.catch(() => assert.fail("an 'end' is marked as unpaired"));
@@ -117,30 +143,59 @@ try {
 	await page.locator('#status\\.editor\\.mode').getByText('Pascal', { exact: true }).waitFor({ timeout: 20000 });
 	console.log('ok: a new file starts as Pascal');
 
-	// Read the About box instead of showing it: it is a native dialog that would block the window
-	await run.evaluate(({ dialog }) => {
-		dialog.showMessageBox = async (...args) => { globalThis.about = args.at(-1); return { response: 1, checkboxChecked: false }; };
-	});
 	await page.keyboard.press('F1');
 	await page.keyboard.type('Help: About');
 	await page.getByRole('option', { name: /About/ }).first().click();
-	let about;
-	for (let i = 0; i < 50 && !about; i++) {
-		await page.waitForTimeout(100);
-		about = await run.evaluate(() => globalThis.about && `${globalThis.about.message}\n${globalThis.about.detail}`);
-	}
-	assert.match(about ?? '', /PARMA IDE[\s\S]*Code - OSS, by Microsoft[\s\S]*isn't made or endorsed by Microsoft/, 'the About box credits VS Code');
+	const about = await page.locator('.monaco-dialog-box').innerText();
+	await shoot('about');
+	await page.keyboard.press('Escape');
+	assert.match(about, /PARMA IDE[\s\S]*Code - OSS, by Microsoft[\s\S]*isn't made or endorsed by Microsoft/, 'the About box credits VS Code');
 	console.log('ok: the About box says what it is built on');
 
-	// Without a chosen theme it's the Lisa one, which brings its own lettering for the code
-	const lettering = () => page.evaluate(() => getComputedStyle(document.querySelector('.monaco-editor .view-lines')).fontFamily);
-	assert.doesNotMatch(await lettering(), /Pascal Workshop/, 'another theme keeps the usual lettering');
-	const settings = path.join(temp, 'user', 'User', 'settings.json');
-	fs.writeFileSync(settings, JSON.stringify({ ...JSON.parse(fs.readFileSync(settings, 'utf8')), 'workbench.colorTheme': undefined }));
-	await page.waitForFunction(() => /lisa/.test(document.querySelector('.monaco-workbench').className)
-		&& /Pascal Workshop/.test(getComputedStyle(document.querySelector('.monaco-editor .view-lines')).fontFamily), undefined, { timeout: 20000 });
+	// Whatever the settings and add-ons say, it looks like the Lisa
+	const look = () => page.evaluate(() => {
+		const style = (selector, name) => getComputedStyle(document.querySelector(selector))[name];
+		return {
+			theme: [...document.querySelector('.monaco-workbench').classList].filter(name => /theme|^vs|^hc/.test(name)).join(' '),
+			modern: document.querySelector('.monaco-workbench').classList.contains('modern-ui'),
+			editor: style('.monaco-editor', 'backgroundColor'),
+			sideBar: style('.part.sidebar', 'backgroundColor'),
+			lettering: /Pascal Workshop/.test(style('.monaco-editor .view-lines', 'fontFamily')),
+			size: style('.monaco-editor .view-lines', 'fontSize')
+		};
+	});
+	const lisa = await look();
+	assert.match(lisa.theme, /^vs .*lisa-color-theme/);
+	assert.deepEqual({ ...lisa, theme: '', sideBar: '' }, { theme: '', modern: true, editor: 'rgb(255, 255, 255)', sideBar: '', lettering: true, size: '15px' });
+	assert.notEqual(lisa.sideBar, 'rgb(255, 0, 0)');
 	await shoot('lisa');
-	console.log('ok: the Lisa theme is the default, and brings its lettering');
+	const settings = path.join(temp, 'user', 'User', 'settings.json');
+	fs.writeFileSync(settings, JSON.stringify({ ...JSON.parse(fs.readFileSync(settings, 'utf8')), 'workbench.colorTheme': 'Quiet Light', 'editor.fontSize': 16 }));
+	await page.waitForFunction(() => getComputedStyle(document.querySelector('.monaco-editor .view-lines')).fontSize === '16px', undefined, { timeout: 20000 });
+	await page.waitForTimeout(500);
+	assert.deepEqual(await look(), { ...lisa, size: '16px' }, 'the look stays when the settings change');
+	assert.equal(await run.evaluate(({ nativeTheme }) => nativeTheme.themeSource), 'light', 'what the system draws is light too');
+	console.log('ok: the Lisa look stays, whatever the settings and add-ons say');
+
+	for (const words of ['Color Theme', 'Icon Theme', 'Toggle between Light']) {
+		await page.keyboard.press('F1');
+		await page.keyboard.type(words);
+		await page.waitForTimeout(800);
+		const found = await page.locator('.quick-input-list .monaco-list-row').allInnerTexts();
+		assert.ok(found.length && !found.some(text => /theme/i.test(text)), `no command for another look: ${found}`);
+		await page.keyboard.press('Escape');
+	}
+	const added = await run.evaluate(({ Menu }) => JSON.stringify(Menu.getApplicationMenu()?.items.map(function names(item) { return [item.label, ...(item.submenu?.items ?? []).map(names)]; }) ?? []));
+	assert.doesNotMatch(added, /theme/i, 'no menu for another look');
+	await page.keyboard.press(mac ? 'Meta+,' : 'Control+,');
+	await page.locator('.settings-editor .settings-count-widget').waitFor({ state: 'attached' });
+	await page.keyboard.type('color theme');
+	await page.locator('.settings-editor .setting-item-label').first().waitFor();
+	await page.waitForTimeout(1500);
+	await shoot('settings');
+	const labels = await page.locator('.settings-editor .setting-item-label').allInnerTexts();
+	assert.ok(!labels.some(text => /theme$|customizations$/i.test(text)), `no setting for another look: ${labels}`);
+	console.log('ok: nothing offers another look');
 } finally {
 	await run.close();
 }
@@ -149,14 +204,9 @@ try {
 // Short, because macOS allows only 103 characters for the path of the app's socket in there
 const home = fs.mkdtempSync(path.join(fs.realpathSync('/tmp'), 'home-'));
 const data = path.join(home, mac ? 'Library/Application Support' : '.config');
-const write = (file, value) => {
-	fs.mkdirSync(path.dirname(file), { recursive: true });
-	fs.writeFileSync(file, JSON.stringify(value));
-};
 write(path.join(data, 'VS-Pascal/User/settings.json'), { 'workbench.startupEditor': 'none', 'security.workspace.trust.enabled': false, 'editor.fontSize': 31 });
 const extensions = path.join(home, '.vs-pascal/extensions');
-write(path.join(extensions, 'test.zebra-1.0.0/package.json'), { name: 'zebra', publisher: 'test', version: '1.0.0', engines: { vscode: '*' }, contributes: { languages: [{ id: 'zebra', aliases: ['Zebra'], extensions: ['.zebra'] }] } });
-write(path.join(extensions, 'extensions.json'), [{ identifier: { id: 'test.zebra' }, version: '1.0.0', location: { $mid: 1, path: path.join(extensions, 'test.zebra-1.0.0'), scheme: 'file' }, relativeLocation: 'test.zebra-1.0.0', metadata: {} }]);
+addOn(extensions, 'zebra', { languages: [{ id: 'zebra', aliases: ['Zebra'], extensions: ['.zebra'] }] });
 fs.writeFileSync(path.join(folder, 'a.zebra'), 'stripes\n');
 const upgraded = await launch(app, undefined, [folder, path.join(folder, 'a.zebra')], {}, { HOME: home, XDG_CONFIG_HOME: path.join(home, '.config') });
 try {
